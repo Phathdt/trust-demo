@@ -1,60 +1,36 @@
+//go:build integration
+
 package repositories_test
 
 import (
 	"context"
 	"errors"
-	"os"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/jackc/pgx/v5/stdlib"
-
-	"trust-demo/migrations"
+	"trust-demo/internal/testdb"
 	"trust-demo/modules/task/domain/entities"
 	"trust-demo/modules/task/domain/exceptions"
 	"trust-demo/modules/task/infrastructure/repositories"
 )
 
-// Runtime verification against a real Postgres; skipped when TEST_DATABASE_URL is unset.
-// Users, projects and memberships are created with raw SQL so this module never imports the others.
+// Runs against a throwaway Postgres (testcontainers). Users, projects and memberships are
+// created with raw SQL so this module never imports the others.
 func TestRepositoryAgainstPostgres(t *testing.T) {
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close) // registered first, so it runs last
-	p, err := migrations.NewProvider(stdlib.OpenDBFromPool(pool))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := p.Up(ctx); err != nil {
-		t.Fatal(err)
-	}
+	pool := testdb.New(t)
 
-	// Cleanups run last-in-first-out: create users before projects so projects (and, by cascade,
-	// memberships and tasks) are deleted before the users they reference.
-	insert := func(table, query string, args ...any) int64 {
+	insert := func(query string, args ...any) int64 {
 		var id int64
 		if err := pool.QueryRow(ctx, query, args...).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() {
-			if _, err := pool.Exec(ctx, "DELETE FROM "+table+" WHERE id = $1", id); err != nil {
-				t.Errorf("cleanup %s %d: %v", table, id, err)
-			}
-		})
 		return id
 	}
 	newUser := func(email string) int64 {
-		return insert("users", "INSERT INTO users (name, email) VALUES ('repo test', $1) RETURNING id", email)
+		return insert("INSERT INTO users (name, email) VALUES ('repo test', $1) RETURNING id", email)
 	}
 	newProject := func(name string) int64 {
-		return insert("projects", "INSERT INTO projects (name) VALUES ($1) RETURNING id", name)
+		return insert("INSERT INTO projects (name) VALUES ($1) RETURNING id", name)
 	}
 	join := func(projectID, userID int64) {
 		if _, err := pool.Exec(ctx, "INSERT INTO project_members (project_id, user_id) VALUES ($1, $2)", projectID, userID); err != nil {
@@ -62,9 +38,10 @@ func TestRepositoryAgainstPostgres(t *testing.T) {
 		}
 	}
 
-	member, outsider := newUser("task-repo-member@example.com"), newUser("task-repo-outsider@example.com")
-	projectA, projectB := newProject("repo-test-a"), newProject("repo-test-b")
+	member, outsider, other := newUser("member@example.com"), newUser("outsider@example.com"), newUser("other@example.com")
+	projectA, projectB := newProject("a"), newProject("b")
 	join(projectA, member)
+	join(projectA, other)
 	join(projectB, member)
 	repo := repositories.NewTaskRepository(pool)
 
@@ -90,10 +67,11 @@ func TestRepositoryAgainstPostgres(t *testing.T) {
 	if err != nil || len(onlyA) != 1 || onlyA[0].ID != created.ID {
 		t.Fatalf("list by project: %+v, %v", onlyA, err)
 	}
+	if all, err := repo.List(ctx, nil); err != nil || len(all) != 2 {
+		t.Fatalf("list without filter: %+v, %v", all, err)
+	}
 
 	// Reassigning keeps the membership rule: only members of the task's project qualify.
-	other := newUser("task-repo-other@example.com")
-	join(projectA, other)
 	moved, err := repo.UpdateAssignee(ctx, created.ID, other)
 	if err != nil || moved.AssigneeID != other {
 		t.Fatalf("reassign to member: %+v, %v", moved, err)

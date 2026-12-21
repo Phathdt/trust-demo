@@ -2,25 +2,27 @@
 
 Demo of the inverted pyramid from Lauren Tan (poteto): put most effort into codebase design and deterministic checks, verify at runtime, keep prose minimal. Research notes and the layer-to-code mapping are in [docs/inverted-pyramid.md](docs/inverted-pyramid.md).
 
-Stack: Go 1.27.5, Fiber v3, sqlc (pgx/v5), goose, Postgres 17, urfave/cli v3, godotenv, golangci-lint.
+Stack: Go 1.27.5, Fiber v3, sqlc (pgx/v5), goose, Postgres 17, urfave/cli v3, godotenv, golangci-lint, testcontainers.
 
 ## Quick start
 
 ```bash
-make up            # creates .env, starts Postgres on :5439
-make migrate-up    # goose migrations
-make run           # server on :3000
-make verify        # in another terminal: end-to-end smoke test
-make down
+cp .env.example .env
+docker compose up -d --wait   # Postgres on :5439
+make migrate-up               # goose migrations
+make run                      # server on :3000
+docker compose down           # when finished
 ```
 
 ## Layout
 
 ```
 main.go                      calls cmd.Execute()
-cmd/                         urfave/cli commands: serve, migrate (up|down|status), verify
+cmd/                         urfave/cli commands: serve, migrate (up|down|status); NewApp wires modules to HTTP
 cmd/handlers/                Fiber HTTP handlers (user, project, task)
 migrations/                  goose SQL files (embedded; also sqlc's schema source)
+e2e/                         HTTP flows against the real app (build tag e2e)
+internal/testdb/             throwaway migrated Postgres via testcontainers
 modules/{user,project,task}/ one module each, same shape:
   domain/{entities,exceptions,interfaces}
   application/{dto,services}
@@ -43,8 +45,15 @@ Relations (enforced by the database, so the modules never import each other):
 
 ## Testing
 
-`make check` runs golangci-lint (including layer boundary rules via depguard) and unit tests. `make up migrate-up test-integration` also runs repository tests against Postgres.
+| Command | What it runs | Needs Docker |
+|---------|--------------|--------------|
+| `make check` | golangci-lint (layer and module rules via depguard) + unit tests | no |
+| `make test-integration` | repository tests (build tag `integration`) | yes |
+| `make test-e2e` | full HTTP flows through the real app (build tag `e2e`) | yes |
+| `make test-all` | all of the above tests | yes |
 
-Git hooks (lefthook) run gofmt, lint and sqlc drift checks on commit, enforce conventional commit messages, and run tests on push. Install them once with `make hooks`.
+Integration and e2e tests start their own Postgres with testcontainers and migrate it with goose, so they need no `.env`, no running compose stack and no cleanup. Run them through `make`: it points testcontainers at the active Docker context (OrbStack, Colima, ...), which plain `go test` does not.
+
+Git hooks (lefthook) run gofmt, lint and sqlc drift checks on commit, enforce conventional commit messages, and run all tests (unit, integration, e2e) on push, which needs Docker. Install them once with `make hooks`.
 
 Run `make help` for all targets. Agent guidance is in [AGENTS.md](AGENTS.md).

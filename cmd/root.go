@@ -38,7 +38,7 @@ func newRoot() *cli.Command {
 	return &cli.Command{
 		Name:     "trust-demo",
 		Usage:    "inverted pyramid demo: Fiber + sqlc + Postgres",
-		Commands: []*cli.Command{migrateCmd(), serveCmd(), verifyCmd()},
+		Commands: []*cli.Command{migrateCmd(), serveCmd()},
 	}
 }
 

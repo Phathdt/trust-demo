@@ -1,5 +1,9 @@
 version: "2"
 
+run:
+  # Lint the integration and e2e test files too; they are excluded from a plain build.
+  build-tags: [integration, e2e]
+
 linters:
   default: standard # errcheck, govet, ineffassign, staticcheck, unused
   enable:

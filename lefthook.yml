@@ -31,4 +31,5 @@ commit-msg:
 pre-push:
   jobs:
     - name: test
-      run: go test ./...
+      # unit + integration + e2e; the last two start Postgres with testcontainers, so Docker must be running
+      run: make test-all
