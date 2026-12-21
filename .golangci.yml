@@ -1,0 +1,78 @@
+version: "2"
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - depguard
+    - forbidigo
+    - revive
+  settings:
+    depguard:
+      rules:
+        domain-is-pure:
+          files:
+            - "**/modules/task/domain/entities/**"
+            - "**/modules/task/domain/exceptions/**"
+          deny:
+            - {pkg: trust-demo/modules/task/application, desc: "domain must not depend on application"}
+            - {pkg: trust-demo/modules/task/infrastructure, desc: "domain must not depend on infrastructure"}
+            - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
+            - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
+            - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+        application-uses-ports:
+          files:
+            - "**/modules/task/application/**"
+          deny:
+            - {pkg: trust-demo/modules/task/infrastructure, desc: "depend on domain/interfaces, not infrastructure"}
+            - {pkg: trust-demo/cmd, desc: "application must not depend on cmd"}
+            - {pkg: github.com/jackc/pgx, desc: "database access belongs in infrastructure/repositories"}
+            - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+        infrastructure-is-not-http:
+          files:
+            - "**/modules/task/infrastructure/**"
+          deny:
+            - {pkg: trust-demo/cmd, desc: "infrastructure must not depend on cmd"}
+            - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+        handlers-use-services:
+          files:
+            - "**/cmd/handlers/**"
+          deny:
+            - {pkg: trust-demo/modules/task/infrastructure, desc: "handlers call application services, not repositories or sqlc"}
+            - {pkg: github.com/jackc/pgx, desc: "handlers must not touch the database"}
+    revive:
+      # revive's defaults minus `exported`, which demands a comment on every symbol.
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: error-return
+        - name: error-strings
+        - name: error-naming
+        - name: increment-decrement
+        - name: var-naming
+        - name: var-declaration
+        - name: package-comments
+        - name: range
+        - name: receiver-naming
+        - name: time-naming
+        - name: unexported-return
+        - name: indent-error-flow
+        - name: errorf
+        - name: empty-block
+        - name: superfluous-else
+        - name: unreachable-code
+        - name: redefines-builtin-id
+    forbidigo:
+      forbid:
+        - pattern: ^(fmt\.Print(f|ln)?|println|print)$
+          msg: "Do not print from library code; return the error or use the CLI layer in cmd/."
+  exclusions:
+    generated: lax
+    rules:
+      - path: ^(cmd/|main\.go)
+        linters: [forbidigo]
+
+formatters:
+  enable:
+    - gofmt
