@@ -54,6 +54,7 @@ linters:
             - {pkg: trust-demo/modules/project, desc: "modules must not import each other; link task and project through the database, not Go code"}
             - {pkg: trust-demo/modules/user, desc: "modules must not import each other; link task and user through the database, not Go code"}
             - {pkg: trust-demo/modules/comment, desc: "modules must not import each other; link task and comment through the database, not Go code"}
+            - {pkg: trust-demo/modules/auth, desc: "modules must not import each other; auth owns login, link task to it through the database, not Go code"}
         project-domain-is-pure:
           files:
             - "**/modules/project/domain/entities/**"
@@ -95,6 +96,7 @@ linters:
             - {pkg: trust-demo/modules/task, desc: "modules must not import each other; link project and task through the database, not Go code"}
             - {pkg: trust-demo/modules/user, desc: "modules must not import each other; link project and user through the database, not Go code"}
             - {pkg: trust-demo/modules/comment, desc: "modules must not import each other; link project and comment through the database, not Go code"}
+            - {pkg: trust-demo/modules/auth, desc: "modules must not import each other; auth owns login, link project to it through the database, not Go code"}
         user-domain-is-pure:
           files:
             - "**/modules/user/domain/entities/**"
@@ -136,6 +138,7 @@ linters:
             - {pkg: trust-demo/modules/task, desc: "modules must not import each other; link user and task through the database, not Go code"}
             - {pkg: trust-demo/modules/project, desc: "modules must not import each other; link user and project through the database, not Go code"}
             - {pkg: trust-demo/modules/comment, desc: "modules must not import each other; link user and comment through the database, not Go code"}
+            - {pkg: trust-demo/modules/auth, desc: "modules must not import each other; auth owns login, link user to it through the database, not Go code"}
         comment-domain-is-pure:
           files:
             - "**/modules/comment/domain/entities/**"
@@ -177,6 +180,55 @@ linters:
             - {pkg: trust-demo/modules/task, desc: "modules must not import each other; link comment and task through the database, not Go code"}
             - {pkg: trust-demo/modules/project, desc: "modules must not import each other; link comment and project through the database, not Go code"}
             - {pkg: trust-demo/modules/user, desc: "modules must not import each other; link comment and user through the database, not Go code"}
+            - {pkg: trust-demo/modules/auth, desc: "modules must not import each other; auth owns login, link comment to it through the database, not Go code"}
+        auth-domain-is-pure:
+          files:
+            - "**/modules/auth/domain/entities/**"
+            - "**/modules/auth/domain/exceptions/**"
+          deny:
+            - {pkg: trust-demo/modules/auth/application, desc: "domain must not depend on application"}
+            - {pkg: trust-demo/modules/auth/infrastructure, desc: "domain must not depend on infrastructure"}
+            - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
+            - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
+            - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+            - {pkg: github.com/golang-jwt, desc: "domain must not know the token library"}
+            - {pkg: golang.org/x/crypto, desc: "domain must not know the hashing library"}
+        auth-interfaces-are-ports:
+          files:
+            - "**/modules/auth/domain/interfaces/**"
+          deny:
+            - {pkg: trust-demo/modules/auth/application/services, desc: "ports may use dto and entities only, not services"}
+            - {pkg: trust-demo/modules/auth/infrastructure, desc: "ports must not depend on their implementations"}
+            - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
+            - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
+            - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+            - {pkg: github.com/golang-jwt, desc: "token handling belongs in auth/infrastructure/jwt"}
+            - {pkg: golang.org/x/crypto, desc: "password hashing belongs in auth/infrastructure/password"}
+        auth-application-uses-ports:
+          files:
+            - "**/modules/auth/application/**"
+          deny:
+            - {pkg: trust-demo/modules/auth/infrastructure, desc: "depend on domain/interfaces, not infrastructure"}
+            - {pkg: trust-demo/cmd, desc: "application must not depend on cmd"}
+            - {pkg: github.com/jackc/pgx, desc: "database access belongs in infrastructure/repositories"}
+            - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+            - {pkg: github.com/golang-jwt, desc: "use the TokenIssuer port; the JWT library belongs in infrastructure/jwt"}
+            - {pkg: golang.org/x/crypto, desc: "use the PasswordHasher port; hashing belongs in infrastructure/password"}
+        auth-infrastructure-is-not-http:
+          files:
+            - "**/modules/auth/infrastructure/**"
+          deny:
+            - {pkg: trust-demo/modules/auth/application/services, desc: "infrastructure implements domain ports; it must not call application services"}
+            - {pkg: trust-demo/cmd, desc: "infrastructure must not depend on cmd"}
+            - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+        auth-is-isolated:
+          files:
+            - "**/modules/auth/**"
+          deny:
+            - {pkg: trust-demo/modules/task, desc: "modules must not import each other; link auth and task through the database, not Go code"}
+            - {pkg: trust-demo/modules/project, desc: "modules must not import each other; link auth and project through the database, not Go code"}
+            - {pkg: trust-demo/modules/user, desc: "modules must not import each other; auth reads users in its own SQL, not through the user module"}
+            - {pkg: trust-demo/modules/comment, desc: "modules must not import each other; link auth and comment through the database, not Go code"}
         handlers-use-services:
           files:
             - "**/cmd/handlers/**"
@@ -185,7 +237,10 @@ linters:
             - {pkg: trust-demo/modules/project/infrastructure, desc: "handlers call application services, not repositories or sqlc"}
             - {pkg: trust-demo/modules/user/infrastructure, desc: "handlers call application services, not repositories or sqlc"}
             - {pkg: trust-demo/modules/comment/infrastructure, desc: "handlers call application services, not repositories or sqlc"}
+            - {pkg: trust-demo/modules/auth/infrastructure, desc: "handlers call application services, not repositories, hashers or token libraries"}
             - {pkg: github.com/jackc/pgx, desc: "handlers must not touch the database"}
+            - {pkg: github.com/golang-jwt, desc: "token handling belongs in auth/infrastructure/jwt"}
+            - {pkg: golang.org/x/crypto, desc: "password hashing belongs in auth/infrastructure/password"}
     revive:
       # revive's defaults minus `exported`, which demands a comment on every symbol.
       rules:

@@ -15,6 +15,8 @@ func serveCmd() *cli.Command {
 		Flags: []cli.Flag{
 			dbFlag,
 			&cli.StringFlag{Name: "addr", Value: ":3000", Sources: cli.EnvVars("ADDR")},
+			&cli.StringFlag{Name: "jwt-secret", Usage: "HMAC key for access tokens (at least 32 bytes)", Required: true, Sources: cli.EnvVars("JWT_SECRET")},
+			&cli.DurationFlag{Name: "jwt-ttl", Value: time.Hour, Usage: "access token lifetime", Sources: cli.EnvVars("JWT_TTL")},
 		},
 		Action: serveAction,
 	}
@@ -27,7 +29,10 @@ func serveAction(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer pool.Close()
 
-	app := NewApp(pool)
+	app, err := NewApp(pool, AuthConfig{Secret: []byte(cmd.String("jwt-secret")), TTL: cmd.Duration("jwt-ttl")})
+	if err != nil {
+		return err
+	}
 
 	errCh := make(chan error, 1)
 	go func() { errCh <- app.Listen(cmd.String("addr")) }()

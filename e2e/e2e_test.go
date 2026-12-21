@@ -42,7 +42,11 @@ func run(m *testing.M) int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	app := cmd.NewApp(pool)
+	app, err := cmd.NewApp(pool, cmd.AuthConfig{Secret: []byte(strings.Repeat("e2e-secret-", 4)), TTL: time.Hour})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
 	go func() { _ = app.Listener(ln, fiber.ListenConfig{DisableStartupMessage: true}) }()
 	defer func() {
 		sctx, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -55,7 +59,32 @@ func run(m *testing.M) int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
+
+	// Every API call except /auth/* needs a token, so log in once and let call() reuse it.
+	token, err := registerForSuite()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	suiteToken = token
 	return m.Run()
+}
+
+// suiteToken is the bearer token call() sends; it belongs to a user registered in TestMain.
+var suiteToken string
+
+func registerForSuite() (string, error) {
+	body := strings.NewReader(`{"name":"suite","email":"suite@example.com","password":"correct horse"}`)
+	resp, err := http.Post(baseURL+"/auth/register", "application/json", body)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	var out tokenBody
+	if resp.StatusCode != http.StatusCreated || json.NewDecoder(resp.Body).Decode(&out) != nil || out.AccessToken == "" {
+		return "", fmt.Errorf("register suite user: status %d", resp.StatusCode)
+	}
+	return out.AccessToken, nil
 }
 
 func waitReady() error {
@@ -76,6 +105,12 @@ func waitReady() error {
 // call sends a JSON request, asserts the status code and optionally decodes the response.
 func call(t *testing.T, method, path string, body any, want int, out any) {
 	t.Helper()
+	callAs(t, suiteToken, method, path, body, want, out)
+}
+
+// callAs is call with an explicit bearer token; an empty token sends no Authorization header.
+func callAs(t *testing.T, token, method, path string, body any, want int, out any) {
+	t.Helper()
 	var payload []byte
 	if body != nil {
 		b, err := json.Marshal(body)
@@ -89,6 +124,9 @@ func call(t *testing.T, method, path string, body any, want int, out any) {
 		t.Fatal(err)
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatalf("%s %s: %v", method, path, err)
@@ -102,6 +140,12 @@ func call(t *testing.T, method, path string, body any, want int, out any) {
 			t.Fatalf("%s %s: decode: %v", method, path, err)
 		}
 	}
+}
+
+type tokenBody struct {
+	AccessToken string `json:"access_token"`
+	TokenType   string `json:"token_type"`
+	User        idBody `json:"user"`
 }
 
 type idBody struct {

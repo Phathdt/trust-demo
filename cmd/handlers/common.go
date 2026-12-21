@@ -7,6 +7,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
+	autherrors "trust-demo/modules/auth/domain/exceptions"
 	commenterrors "trust-demo/modules/comment/domain/exceptions"
 	projecterrors "trust-demo/modules/project/domain/exceptions"
 	taskerrors "trust-demo/modules/task/domain/exceptions"
@@ -16,6 +17,9 @@ import (
 // statusFor maps domain errors to HTTP status codes in one place.
 func statusFor(err error) (int, bool) {
 	switch {
+	case errors.Is(err, autherrors.ErrInvalidCredentials),
+		errors.Is(err, autherrors.ErrUnauthorized):
+		return fiber.StatusUnauthorized, true
 	case errors.Is(err, taskerrors.ErrNotFound),
 		errors.Is(err, projecterrors.ErrNotFound),
 		errors.Is(err, projecterrors.ErrMemberNotFound),
@@ -24,6 +28,7 @@ func statusFor(err error) (int, bool) {
 		errors.Is(err, commenterrors.ErrTaskNotFound):
 		return fiber.StatusNotFound, true
 	case errors.Is(err, usererrors.ErrEmailTaken),
+		errors.Is(err, autherrors.ErrEmailTaken),
 		errors.Is(err, usererrors.ErrUserInUse),
 		errors.Is(err, projecterrors.ErrMemberHasTasks):
 		return fiber.StatusConflict, true
@@ -36,6 +41,9 @@ func statusFor(err error) (int, bool) {
 		errors.Is(err, projecterrors.ErrInvalidName),
 		errors.Is(err, projecterrors.ErrInvalidUser),
 		errors.Is(err, projecterrors.ErrUserNotFound),
+		errors.Is(err, autherrors.ErrInvalidName),
+		errors.Is(err, autherrors.ErrInvalidEmail),
+		errors.Is(err, autherrors.ErrWeakPassword),
 		errors.Is(err, usererrors.ErrInvalidName),
 		errors.Is(err, usererrors.ErrInvalidEmail),
 		errors.Is(err, commenterrors.ErrInvalidBody),

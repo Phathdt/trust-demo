@@ -7,7 +7,7 @@ Stack: Go 1.27.5, Fiber v3, sqlc (pgx/v5), goose, Postgres 17, urfave/cli v3, go
 ## Quick start
 
 ```bash
-cp .env.example .env
+cp .env.example .env         # then set JWT_SECRET (32+ random bytes)
 docker compose up -d --wait   # Postgres on :5439
 make migrate-up               # goose migrations
 make run                      # server on :3000
@@ -19,14 +19,14 @@ docker compose down           # when finished
 ```
 main.go                      calls cmd.Execute()
 cmd/                         urfave/cli commands: serve, migrate (up|down|status); NewApp wires modules to HTTP
-cmd/handlers/                Fiber HTTP handlers (user, project, task, comment)
+cmd/handlers/                Fiber HTTP handlers (auth, user, project, task, comment)
 migrations/                  goose SQL files (embedded; also sqlc's schema source)
 e2e/                         HTTP flows against the real app (build tag e2e)
 internal/testdb/             throwaway migrated Postgres via testcontainers
-modules/{user,project,task,comment}/ one module each, same shape:
+modules/{auth,user,project,task,comment}/ one module each, same shape:
   domain/{entities,exceptions,interfaces}
   application/{dto,services}
-  infrastructure/{query,query/gen,repositories}
+  infrastructure/{query,query/gen,repositories}   (auth also has jwt/ and password/)
 ```
 
 ## API
@@ -38,7 +38,10 @@ Relations (enforced by the database, so the modules never import each other):
 - A member who still has assigned tasks cannot be removed and their user cannot be deleted (409).
 - A task has many comments. The author must be a member of the task's project. If the author is later removed from the project the comment stays with `author_id: null`; deleting the task or project deletes its comments.
 
-- `GET /healthz`
+- Auth: `JWT_SECRET` (at least 32 bytes) and optional `JWT_TTL` (default `1h`) are required by `serve`. Passwords are bcrypt-hashed in a separate `credentials` table that only the auth module reads. Login failures always answer 401 `invalid email or password`, whether the email exists or not.
+- Public: `GET /healthz` · `POST /auth/register` (body `name`, `email`, `password` of 8-72 bytes) · `POST /auth/login` (body `email`, `password`). Both return `{access_token, token_type, expires_at, user}`.
+- Every route below needs `Authorization: Bearer <access_token>` and answers 401 without it. Routes registered after `RequireAuth` in `cmd/app.go` are protected by default, so a new module cannot be exposed by accident.
+- `GET /auth/me`
 - Users: `POST /users` · `GET /users` · `GET /users/:id` · `PUT /users/:id` · `DELETE /users/:id`
 - Projects: `POST /projects` · `GET /projects` · `GET /projects/:id` · `PUT /projects/:id` · `DELETE /projects/:id`
 - Members: `POST /projects/:id/members` (body `user_id`) · `GET /projects/:id/members` · `DELETE /projects/:id/members/:user_id`
