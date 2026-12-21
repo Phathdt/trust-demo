@@ -8,12 +8,12 @@ import (
 )
 
 type CreateCommentRequest struct {
-	AuthorID int64  `json:"author_id"`
-	Body     string `json:"body"`
+	AuthorID int64  `json:"author_id" validate:"gt=0"`
+	Body     string `json:"body" validate:"required,max=2000"`
 }
 
 type UpdateCommentRequest struct {
-	Body string `json:"body"`
+	Body string `json:"body" validate:"required,max=2000"`
 }
 
 type CommentResponse struct {

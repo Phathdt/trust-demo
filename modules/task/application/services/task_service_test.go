@@ -3,6 +3,7 @@ package services_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"trust-demo/modules/task/application/dto"
@@ -97,5 +98,21 @@ func TestUpdateAssignee(t *testing.T) {
 	}
 	if len(repo.assigned) != 1 {
 		t.Fatalf("invalid assignee must not reach the repo, assigned=%v", repo.assigned)
+	}
+}
+
+func TestCreateEnforcesTitleLength(t *testing.T) {
+	repo := &fakeRepo{}
+	svc := services.NewTaskService(repo)
+	ok := dto.CreateTaskRequest{ProjectID: 1, AssigneeID: 1, Title: strings.Repeat("é", 200)} // runes, not bytes
+	if _, err := svc.Create(context.Background(), ok); err != nil {
+		t.Fatalf("200 characters must pass: %v", err)
+	}
+	tooLong := dto.CreateTaskRequest{ProjectID: 1, AssigneeID: 1, Title: strings.Repeat("é", 201)}
+	if _, err := svc.Create(context.Background(), tooLong); !errors.Is(err, exceptions.ErrInvalidTitle) {
+		t.Fatalf("want ErrInvalidTitle, got %v", err)
+	}
+	if len(repo.created) != 1 {
+		t.Fatalf("over-long title must not reach the repo, created=%v", repo.created)
 	}
 }

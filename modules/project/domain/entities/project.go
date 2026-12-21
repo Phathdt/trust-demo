@@ -9,7 +9,10 @@ import (
 	"trust-demo/modules/project/domain/exceptions"
 )
 
-const maxNameLen = 100
+const (
+	maxNameLen        = 100
+	maxDescriptionLen = 2000
+)
 
 type Project struct {
 	ID          int64
@@ -29,6 +32,14 @@ type Member struct {
 func ValidateUserID(id int64) error {
 	if id <= 0 {
 		return exceptions.ErrInvalidUser
+	}
+	return nil
+}
+
+// ValidateDescription enforces the 2000 character cap; the text itself is stored as given.
+func ValidateDescription(description string) error {
+	if utf8.RuneCountInString(description) > maxDescriptionLen {
+		return exceptions.ErrInvalidDescription
 	}
 	return nil
 }

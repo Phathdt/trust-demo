@@ -52,7 +52,7 @@ func (h *AuthHandler) RequireAuth() fiber.Handler {
 func (h *AuthHandler) register(c fiber.Ctx) error {
 	var in dto.RegisterRequest
 	if err := c.Bind().JSON(&in); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid json")
+		return bindError(err)
 	}
 	out, err := h.svc.Register(c.Context(), in)
 	if err != nil {
@@ -64,7 +64,7 @@ func (h *AuthHandler) register(c fiber.Ctx) error {
 func (h *AuthHandler) login(c fiber.Ctx) error {
 	var in dto.LoginRequest
 	if err := c.Bind().JSON(&in); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid json")
+		return bindError(err)
 	}
 	out, err := h.svc.Login(c.Context(), in)
 	if err != nil {

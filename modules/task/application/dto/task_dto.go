@@ -8,17 +8,17 @@ import (
 )
 
 type CreateTaskRequest struct {
-	ProjectID  int64  `json:"project_id"`
-	AssigneeID int64  `json:"assignee_id"`
-	Title      string `json:"title"`
+	ProjectID  int64  `json:"project_id" validate:"gt=0"`
+	AssigneeID int64  `json:"assignee_id" validate:"gt=0"`
+	Title      string `json:"title" validate:"required,max=200"`
 }
 
 type UpdateStatusRequest struct {
-	Status string `json:"status"`
+	Status string `json:"status" validate:"required,oneof=todo doing done"`
 }
 
 type UpdateAssigneeRequest struct {
-	AssigneeID int64 `json:"assignee_id"`
+	AssigneeID int64 `json:"assignee_id" validate:"gt=0"`
 }
 
 type TaskResponse struct {

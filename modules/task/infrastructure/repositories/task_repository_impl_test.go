@@ -5,7 +5,10 @@ package repositories_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"trust-demo/internal/testdb"
 	"trust-demo/modules/task/domain/entities"
@@ -111,5 +114,17 @@ func TestRepositoryAgainstPostgres(t *testing.T) {
 	}
 	if all, err := repo.List(ctx, &projectB); err != nil || len(all) != 0 {
 		t.Fatalf("cascade: %+v, %v", all, err)
+	}
+}
+
+// The database refuses what the domain would refuse, so a writer that skips the service still
+// cannot store an over-long title.
+func TestDatabaseRejectsOverLongTitle(t *testing.T) {
+	pool := testdb.New(t)
+	_, err := pool.Exec(context.Background(),
+		"INSERT INTO tasks (project_id, assignee_id, title) VALUES (1, 1, $1)", strings.Repeat("t", 201))
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.ConstraintName != "tasks_title_length" {
+		t.Fatalf("want tasks_title_length violation, got %v", err)
 	}
 }

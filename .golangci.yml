@@ -23,6 +23,7 @@ linters:
             - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
             - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         task-interfaces-are-ports:
           files:
             - "**/modules/task/domain/interfaces/**"
@@ -32,6 +33,7 @@ linters:
             - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
             - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         task-application-uses-ports:
           files:
             - "**/modules/task/application/**"
@@ -40,6 +42,7 @@ linters:
             - {pkg: trust-demo/cmd, desc: "application must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "database access belongs in infrastructure/repositories"}
             - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         task-infrastructure-is-not-http:
           files:
             - "**/modules/task/infrastructure/**"
@@ -47,6 +50,7 @@ linters:
             - {pkg: trust-demo/modules/task/application/services, desc: "infrastructure implements domain ports; it must not call application services"}
             - {pkg: trust-demo/cmd, desc: "infrastructure must not depend on cmd"}
             - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         task-is-isolated:
           files:
             - "**/modules/task/**"
@@ -65,6 +69,7 @@ linters:
             - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
             - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         project-interfaces-are-ports:
           files:
             - "**/modules/project/domain/interfaces/**"
@@ -74,6 +79,7 @@ linters:
             - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
             - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         project-application-uses-ports:
           files:
             - "**/modules/project/application/**"
@@ -82,6 +88,7 @@ linters:
             - {pkg: trust-demo/cmd, desc: "application must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "database access belongs in infrastructure/repositories"}
             - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         project-infrastructure-is-not-http:
           files:
             - "**/modules/project/infrastructure/**"
@@ -89,6 +96,7 @@ linters:
             - {pkg: trust-demo/modules/project/application/services, desc: "infrastructure implements domain ports; it must not call application services"}
             - {pkg: trust-demo/cmd, desc: "infrastructure must not depend on cmd"}
             - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         project-is-isolated:
           files:
             - "**/modules/project/**"
@@ -107,6 +115,7 @@ linters:
             - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
             - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         user-interfaces-are-ports:
           files:
             - "**/modules/user/domain/interfaces/**"
@@ -116,6 +125,7 @@ linters:
             - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
             - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         user-application-uses-ports:
           files:
             - "**/modules/user/application/**"
@@ -124,6 +134,7 @@ linters:
             - {pkg: trust-demo/cmd, desc: "application must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "database access belongs in infrastructure/repositories"}
             - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         user-infrastructure-is-not-http:
           files:
             - "**/modules/user/infrastructure/**"
@@ -131,6 +142,7 @@ linters:
             - {pkg: trust-demo/modules/user/application/services, desc: "infrastructure implements domain ports; it must not call application services"}
             - {pkg: trust-demo/cmd, desc: "infrastructure must not depend on cmd"}
             - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         user-is-isolated:
           files:
             - "**/modules/user/**"
@@ -149,6 +161,7 @@ linters:
             - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
             - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         comment-interfaces-are-ports:
           files:
             - "**/modules/comment/domain/interfaces/**"
@@ -158,6 +171,7 @@ linters:
             - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
             - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         comment-application-uses-ports:
           files:
             - "**/modules/comment/application/**"
@@ -166,6 +180,7 @@ linters:
             - {pkg: trust-demo/cmd, desc: "application must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "database access belongs in infrastructure/repositories"}
             - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         comment-infrastructure-is-not-http:
           files:
             - "**/modules/comment/infrastructure/**"
@@ -173,6 +188,7 @@ linters:
             - {pkg: trust-demo/modules/comment/application/services, desc: "infrastructure implements domain ports; it must not call application services"}
             - {pkg: trust-demo/cmd, desc: "infrastructure must not depend on cmd"}
             - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         comment-is-isolated:
           files:
             - "**/modules/comment/**"
@@ -191,6 +207,7 @@ linters:
             - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
             - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
             - {pkg: github.com/golang-jwt, desc: "domain must not know the token library"}
             - {pkg: golang.org/x/crypto, desc: "domain must not know the hashing library"}
         auth-interfaces-are-ports:
@@ -202,6 +219,7 @@ linters:
             - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
             - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
             - {pkg: github.com/golang-jwt, desc: "token handling belongs in auth/infrastructure/jwt"}
             - {pkg: golang.org/x/crypto, desc: "password hashing belongs in auth/infrastructure/password"}
         auth-application-uses-ports:
@@ -212,6 +230,7 @@ linters:
             - {pkg: trust-demo/cmd, desc: "application must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "database access belongs in infrastructure/repositories"}
             - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
             - {pkg: github.com/golang-jwt, desc: "use the TokenIssuer port; the JWT library belongs in infrastructure/jwt"}
             - {pkg: golang.org/x/crypto, desc: "use the PasswordHasher port; hashing belongs in infrastructure/password"}
         auth-infrastructure-is-not-http:
@@ -221,6 +240,7 @@ linters:
             - {pkg: trust-demo/modules/auth/application/services, desc: "infrastructure implements domain ports; it must not call application services"}
             - {pkg: trust-demo/cmd, desc: "infrastructure must not depend on cmd"}
             - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+            - {pkg: github.com/go-playground/validator, desc: "request validation belongs in cmd/handlers"}
         auth-is-isolated:
           files:
             - "**/modules/auth/**"

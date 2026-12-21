@@ -8,14 +8,15 @@ import (
 )
 
 type RegisterRequest struct {
-	Name     string `json:"name"`
-	Email    string `json:"email"`
-	Password string `json:"password"`
+	Name  string `json:"name" validate:"required,max=100"`
+	Email string `json:"email" validate:"required,max=254"`
+	// Password length is checked in bytes by the domain; characters and bytes differ for non-ASCII.
+	Password string `json:"password" validate:"required"`
 }
 
 type LoginRequest struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
+	Email    string `json:"email" validate:"required,max=254"`
+	Password string `json:"password" validate:"required"`
 }
 
 type AccountResponse struct {

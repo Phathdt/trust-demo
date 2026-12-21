@@ -30,7 +30,7 @@ func (h *ProjectHandler) Register(app *fiber.App) {
 func (h *ProjectHandler) create(c fiber.Ctx) error {
 	var in dto.CreateProjectRequest
 	if err := c.Bind().JSON(&in); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid json")
+		return bindError(err)
 	}
 	out, err := h.svc.Create(c.Context(), in)
 	if err != nil {
@@ -66,7 +66,7 @@ func (h *ProjectHandler) update(c fiber.Ctx) error {
 	}
 	var in dto.UpdateProjectRequest
 	if err := c.Bind().JSON(&in); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid json")
+		return bindError(err)
 	}
 	out, err := h.svc.Update(c.Context(), id, in)
 	if err != nil {
@@ -93,7 +93,7 @@ func (h *ProjectHandler) addMember(c fiber.Ctx) error {
 	}
 	var in dto.AddMemberRequest
 	if err := c.Bind().JSON(&in); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid json")
+		return bindError(err)
 	}
 	out, err := h.svc.AddMember(c.Context(), id, in)
 	if err != nil {

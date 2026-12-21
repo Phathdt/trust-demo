@@ -8,13 +8,13 @@ import (
 )
 
 type CreateProjectRequest struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
+	Name        string `json:"name" validate:"required,max=100"`
+	Description string `json:"description" validate:"max=2000"`
 }
 
 type UpdateProjectRequest struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
+	Name        string `json:"name" validate:"required,max=100"`
+	Description string `json:"description" validate:"max=2000"`
 }
 
 type ProjectResponse struct {
@@ -25,7 +25,7 @@ type ProjectResponse struct {
 }
 
 type AddMemberRequest struct {
-	UserID int64 `json:"user_id"`
+	UserID int64 `json:"user_id" validate:"gt=0"`
 }
 
 type MemberResponse struct {

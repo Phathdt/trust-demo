@@ -43,7 +43,7 @@ func NewApp(pool *pgxpool.Pool, cfg AuthConfig) (*fiber.App, error) {
 	}
 	auth := handlers.NewAuthHandler(authSvc)
 
-	app := fiber.New(fiber.Config{ErrorHandler: handlers.ErrorHandler})
+	app := fiber.New(fiber.Config{ErrorHandler: handlers.ErrorHandler, StructValidator: handlers.NewValidator()})
 	app.Get("/healthz", func(c fiber.Ctx) error { return c.JSON(fiber.Map{"status": "ok"}) })
 	auth.RegisterPublic(app)
 

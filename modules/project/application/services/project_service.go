@@ -22,6 +22,9 @@ func (s *projectService) Create(ctx context.Context, in dto.CreateProjectRequest
 	if err != nil {
 		return dto.ProjectResponse{}, err
 	}
+	if err := entities.ValidateDescription(in.Description); err != nil {
+		return dto.ProjectResponse{}, err
+	}
 	p, err := s.repo.Create(ctx, name, in.Description)
 	if err != nil {
 		return dto.ProjectResponse{}, err
@@ -52,6 +55,9 @@ func (s *projectService) List(ctx context.Context) ([]dto.ProjectResponse, error
 func (s *projectService) Update(ctx context.Context, id int64, in dto.UpdateProjectRequest) (dto.ProjectResponse, error) {
 	name, err := entities.NormalizeName(in.Name)
 	if err != nil {
+		return dto.ProjectResponse{}, err
+	}
+	if err := entities.ValidateDescription(in.Description); err != nil {
 		return dto.ProjectResponse{}, err
 	}
 	p, err := s.repo.Update(ctx, id, name, in.Description)

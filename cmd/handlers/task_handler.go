@@ -28,7 +28,7 @@ func (h *TaskHandler) Register(app *fiber.App) {
 func (h *TaskHandler) create(c fiber.Ctx) error {
 	var in dto.CreateTaskRequest
 	if err := c.Bind().JSON(&in); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid json")
+		return bindError(err)
 	}
 	out, err := h.svc.Create(c.Context(), in)
 	if err != nil {
@@ -73,7 +73,7 @@ func (h *TaskHandler) updateStatus(c fiber.Ctx) error {
 	}
 	var in dto.UpdateStatusRequest
 	if err := c.Bind().JSON(&in); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid json")
+		return bindError(err)
 	}
 	out, err := h.svc.UpdateStatus(c.Context(), id, in)
 	if err != nil {
@@ -89,7 +89,7 @@ func (h *TaskHandler) updateAssignee(c fiber.Ctx) error {
 	}
 	var in dto.UpdateAssigneeRequest
 	if err := c.Bind().JSON(&in); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid json")
+		return bindError(err)
 	}
 	out, err := h.svc.UpdateAssignee(c.Context(), id, in)
 	if err != nil {

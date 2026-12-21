@@ -30,7 +30,7 @@ func (h *CommentHandler) create(c fiber.Ctx) error {
 	}
 	var in dto.CreateCommentRequest
 	if err := c.Bind().JSON(&in); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid json")
+		return bindError(err)
 	}
 	out, err := h.svc.Create(c.Context(), taskID, in)
 	if err != nil {
@@ -70,7 +70,7 @@ func (h *CommentHandler) update(c fiber.Ctx) error {
 	}
 	var in dto.UpdateCommentRequest
 	if err := c.Bind().JSON(&in); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid json")
+		return bindError(err)
 	}
 	out, err := h.svc.Update(c.Context(), id, in)
 	if err != nil {

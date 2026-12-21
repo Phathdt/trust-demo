@@ -4,9 +4,12 @@ package entities
 import (
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"trust-demo/modules/task/domain/exceptions"
 )
+
+const maxTitleLen = 200
 
 type Status string
 
@@ -50,10 +53,10 @@ func ValidateAssigneeID(id int64) error {
 	return nil
 }
 
-// NormalizeTitle trims the title and rejects blank ones.
+// NormalizeTitle trims the title and enforces the 1-200 character rule.
 func NormalizeTitle(title string) (string, error) {
 	t := strings.TrimSpace(title)
-	if t == "" {
+	if l := utf8.RuneCountInString(t); l == 0 || l > maxTitleLen {
 		return "", exceptions.ErrInvalidTitle
 	}
 	return t, nil

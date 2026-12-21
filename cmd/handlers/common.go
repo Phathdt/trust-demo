@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strconv"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
 
 	autherrors "trust-demo/modules/auth/domain/exceptions"
@@ -39,6 +40,7 @@ func statusFor(err error) (int, bool) {
 		errors.Is(err, taskerrors.ErrInvalidAssignee),
 		errors.Is(err, taskerrors.ErrAssigneeNotMember),
 		errors.Is(err, projecterrors.ErrInvalidName),
+		errors.Is(err, projecterrors.ErrInvalidDescription),
 		errors.Is(err, projecterrors.ErrInvalidUser),
 		errors.Is(err, projecterrors.ErrUserNotFound),
 		errors.Is(err, autherrors.ErrInvalidName),
@@ -56,6 +58,10 @@ func statusFor(err error) (int, bool) {
 
 // ErrorHandler is the Fiber error handler: domain errors keep their message, anything else is a 500.
 func ErrorHandler(c fiber.Ctx, err error) error {
+	var verrs validator.ValidationErrors
+	if errors.As(err, &verrs) {
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{"error": "validation failed", "fields": fieldErrors(verrs)})
+	}
 	if code, ok := statusFor(err); ok {
 		return c.Status(code).JSON(fiber.Map{"error": err.Error()})
 	}
@@ -75,3 +81,13 @@ func parseIDParam(c fiber.Ctx, name string) (int64, error) {
 }
 
 func parseID(c fiber.Ctx) (int64, error) { return parseIDParam(c, "id") }
+
+// bindError turns a c.Bind().JSON failure into a response: a failed `validate` rule keeps its
+// details (422), anything else means the body was not the JSON we expected (400).
+func bindError(err error) error {
+	var verrs validator.ValidationErrors
+	if errors.As(err, &verrs) {
+		return err
+	}
+	return fiber.NewError(fiber.StatusBadRequest, "invalid json")
+}

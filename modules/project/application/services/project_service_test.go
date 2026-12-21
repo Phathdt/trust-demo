@@ -76,3 +76,18 @@ func TestListMembersUnknownProjectIsNotFound(t *testing.T) {
 		t.Fatalf("want ErrNotFound, got %v", err)
 	}
 }
+
+func TestDescriptionLengthIsEnforced(t *testing.T) {
+	svc := services.NewProjectService(&fakeRepo{})
+	ctx := context.Background()
+	if _, err := svc.Create(ctx, dto.CreateProjectRequest{Name: "p", Description: strings.Repeat("é", 2000)}); err != nil {
+		t.Fatalf("2000 characters must pass: %v", err)
+	}
+	long := strings.Repeat("é", 2001)
+	if _, err := svc.Create(ctx, dto.CreateProjectRequest{Name: "p", Description: long}); !errors.Is(err, exceptions.ErrInvalidDescription) {
+		t.Fatalf("create: want ErrInvalidDescription, got %v", err)
+	}
+	if _, err := svc.Update(ctx, 1, dto.UpdateProjectRequest{Name: "p", Description: long}); !errors.Is(err, exceptions.ErrInvalidDescription) {
+		t.Fatalf("update: want ErrInvalidDescription, got %v", err)
+	}
+}
