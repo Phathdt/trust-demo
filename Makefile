@@ -3,7 +3,7 @@ export
 
 BIN := bin/trust-demo
 
-.PHONY: help env up down sqlc build run migrate-up migrate-down migrate-status verify vet lint test test-integration check
+.PHONY: help env up down sqlc build run migrate-up migrate-down migrate-status hooks verify vet lint test test-integration check
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*##' $(firstword $(MAKEFILE_LIST)) | awk -F':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -31,6 +31,9 @@ verify: ## smoke-test a running server
 
 vet: ## go vet
 	go vet ./...
+
+hooks: ## install git hooks (lefthook)
+	lefthook install
 
 lint: ## golangci-lint (includes layer boundary rules)
 	go tool golangci-lint run

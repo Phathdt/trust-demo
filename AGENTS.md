@@ -9,6 +9,7 @@ Go demo of Lauren Tan's inverted pyramid: enforce with code and checks first, pr
 - `make run` / `make verify` start the server / smoke-test it
 
 ## Conventions
+- Run `make hooks` once per clone. Commits must use conventional commit format; hooks reject anything else.
 - Schema changes: add a new goose file in `migrations/`, then `make sqlc`. Do not edit applied migrations.
 - SQL lives in `modules/<name>/infrastructure/query/*.sql`; no inline SQL in Go (integration test setup is the only exception).
 - Modules (`modules/project`, `modules/task`) must not import each other; relate them through the database (FK), not Go code.

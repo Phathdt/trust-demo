@@ -39,4 +39,6 @@ One project has many tasks (`tasks.project_id` is required, `ON DELETE CASCADE`)
 
 `make check` runs golangci-lint (including layer boundary rules via depguard) and unit tests. `make up migrate-up test-integration` also runs repository tests against Postgres.
 
+Git hooks (lefthook) run gofmt, lint and sqlc drift checks on commit, enforce conventional commit messages, and run tests on push. Install them once with `make hooks`.
+
 Run `make help` for all targets. Agent guidance is in [AGENTS.md](AGENTS.md).

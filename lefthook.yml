@@ -1,0 +1,34 @@
+# Deterministic gates: anything an agent keeps getting wrong should fail here, not live in prose.
+# Install once per clone with `make hooks`.
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: gofmt
+      glob: "*.go"
+      run: |
+        out=$(gofmt -l {staged_files})
+        [ -z "$out" ] || { echo "gofmt needed (run: gofmt -w):"; echo "$out"; exit 1; }
+
+    - name: lint
+      glob: "{*.go,.golangci.yml,go.mod}"
+      run: go tool golangci-lint run
+
+    # Generated sqlc code must match the migrations and queries that produce it.
+    - name: sqlc-drift
+      glob: "{migrations/*.sql,modules/*/infrastructure/query/*.sql,sqlc.yaml}"
+      run: go tool sqlc diff
+
+commit-msg:
+  jobs:
+    - name: conventional-commit
+      run: |
+        head -n 1 {1} | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9_./-]+\))?!?: .+' || {
+          echo "Commit subject must follow conventional commits, e.g. 'feat(task): add filter'"
+          exit 1
+        }
+
+pre-push:
+  jobs:
+    - name: test
+      run: go test ./...
