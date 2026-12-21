@@ -32,7 +32,7 @@ func toEntity(u *gen.User) entities.User {
 	if u == nil {
 		return entities.User{}
 	}
-	return entities.User{ID: u.ID, Name: u.Name, Email: u.Email, CreatedAt: u.CreatedAt.Time}
+	return entities.User{ID: u.ID, Name: u.Name, Email: u.Email, CreatedAt: u.CreatedAt}
 }
 
 func mapErr(err error) error {

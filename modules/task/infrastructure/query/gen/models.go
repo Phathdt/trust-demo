@@ -5,14 +5,14 @@
 package gen
 
 import (
-	"github.com/jackc/pgx/v5/pgtype"
+	"time"
 )
 
 type Task struct {
-	ID         int64              `db:"id"`
-	Title      string             `db:"title"`
-	Status     string             `db:"status"`
-	CreatedAt  pgtype.Timestamptz `db:"created_at"`
-	ProjectID  int64              `db:"project_id"`
-	AssigneeID int64              `db:"assignee_id"`
+	ID         int64     `db:"id"`
+	Title      string    `db:"title"`
+	Status     string    `db:"status"`
+	CreatedAt  time.Time `db:"created_at"`
+	ProjectID  int64     `db:"project_id"`
+	AssigneeID int64     `db:"assignee_id"`
 }

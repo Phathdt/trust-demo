@@ -76,6 +76,21 @@ overrides:
           package: "null"
           type: Time
 
+      - db_type: "timestamptz"
+        engine: "postgresql"
+        go_type:
+          import: "time"
+          type: "Time"
+          pointer: false
+
+      - db_type: "timestamptz"
+        engine: "postgresql"
+        nullable: true
+        go_type:
+          import: github.com/guregu/null/v5
+          package: "null"
+          type: Time
+
       - db_type: "pg_catalog.bool"
         nullable: true
         go_type:

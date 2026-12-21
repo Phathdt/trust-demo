@@ -31,7 +31,7 @@ func toEntity(c *gen.Comment) entities.Comment {
 	}
 	return entities.Comment{
 		ID: c.ID, TaskID: c.TaskID, AuthorID: c.AuthorID.Ptr(), Body: c.Body,
-		CreatedAt: c.CreatedAt.Time, UpdatedAt: c.UpdatedAt.Time,
+		CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 	}
 }
 

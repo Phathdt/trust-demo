@@ -5,16 +5,17 @@
 package gen
 
 import (
+	"time"
+
 	null "github.com/guregu/null/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Comment struct {
-	ID        int64              `db:"id"`
-	TaskID    int64              `db:"task_id"`
-	ProjectID int64              `db:"project_id"`
-	AuthorID  null.Int64         `db:"author_id"`
-	Body      string             `db:"body"`
-	CreatedAt pgtype.Timestamptz `db:"created_at"`
-	UpdatedAt pgtype.Timestamptz `db:"updated_at"`
+	ID        int64      `db:"id"`
+	TaskID    int64      `db:"task_id"`
+	ProjectID int64      `db:"project_id"`
+	AuthorID  null.Int64 `db:"author_id"`
+	Body      string     `db:"body"`
+	CreatedAt time.Time  `db:"created_at"`
+	UpdatedAt time.Time  `db:"updated_at"`
 }

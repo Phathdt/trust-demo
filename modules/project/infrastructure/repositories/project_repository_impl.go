@@ -26,7 +26,7 @@ func toEntity(p *gen.Project) entities.Project {
 	if p == nil {
 		return entities.Project{}
 	}
-	return entities.Project{ID: p.ID, Name: p.Name, Description: p.Description, CreatedAt: p.CreatedAt.Time}
+	return entities.Project{ID: p.ID, Name: p.Name, Description: p.Description, CreatedAt: p.CreatedAt}
 }
 
 // foreignKeyViolation is the Postgres SQLSTATE for a missing or still-referenced row.

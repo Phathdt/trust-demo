@@ -5,12 +5,12 @@
 package gen
 
 import (
-	"github.com/jackc/pgx/v5/pgtype"
+	"time"
 )
 
 type User struct {
-	ID        int64              `db:"id"`
-	Name      string             `db:"name"`
-	Email     string             `db:"email"`
-	CreatedAt pgtype.Timestamptz `db:"created_at"`
+	ID        int64     `db:"id"`
+	Name      string    `db:"name"`
+	Email     string    `db:"email"`
+	CreatedAt time.Time `db:"created_at"`
 }
