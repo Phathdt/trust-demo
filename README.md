@@ -19,11 +19,11 @@ docker compose down           # when finished
 ```
 main.go                      calls cmd.Execute()
 cmd/                         urfave/cli commands: serve, migrate (up|down|status); NewApp wires modules to HTTP
-cmd/handlers/                Fiber HTTP handlers (user, project, task)
+cmd/handlers/                Fiber HTTP handlers (user, project, task, comment)
 migrations/                  goose SQL files (embedded; also sqlc's schema source)
 e2e/                         HTTP flows against the real app (build tag e2e)
 internal/testdb/             throwaway migrated Postgres via testcontainers
-modules/{user,project,task}/ one module each, same shape:
+modules/{user,project,task,comment}/ one module each, same shape:
   domain/{entities,exceptions,interfaces}
   application/{dto,services}
   infrastructure/{query,query/gen,repositories}
@@ -36,12 +36,14 @@ Relations (enforced by the database, so the modules never import each other):
 - A project has many users and a user can be in many projects (`project_members`).
 - Each task is assigned to exactly one user, who must be a member of the task's project (composite foreign key).
 - A member who still has assigned tasks cannot be removed and their user cannot be deleted (409).
+- A task has many comments. The author must be a member of the task's project. If the author is later removed from the project the comment stays with `author_id: null`; deleting the task or project deletes its comments.
 
 - `GET /healthz`
 - Users: `POST /users` · `GET /users` · `GET /users/:id` · `PUT /users/:id` · `DELETE /users/:id`
 - Projects: `POST /projects` · `GET /projects` · `GET /projects/:id` · `PUT /projects/:id` · `DELETE /projects/:id`
 - Members: `POST /projects/:id/members` (body `user_id`) · `GET /projects/:id/members` · `DELETE /projects/:id/members/:user_id`
 - Tasks: `POST /tasks` (body needs `project_id` and `assignee_id`) · `GET /tasks[?project_id=]` · `GET /tasks/:id` · `PATCH /tasks/:id/status` · `PATCH /tasks/:id/assignee` (body `assignee_id`, must be a project member) · `DELETE /tasks/:id`
+- Comments: `POST /tasks/:id/comments` (body `author_id`, `body`) · `GET /tasks/:id/comments` · `GET /comments/:id` · `PATCH /comments/:id` (body `body`) · `DELETE /comments/:id`
 
 ## Testing
 

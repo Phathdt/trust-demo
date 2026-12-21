@@ -7,6 +7,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
+	commenterrors "trust-demo/modules/comment/domain/exceptions"
 	projecterrors "trust-demo/modules/project/domain/exceptions"
 	taskerrors "trust-demo/modules/task/domain/exceptions"
 	usererrors "trust-demo/modules/user/domain/exceptions"
@@ -18,7 +19,9 @@ func statusFor(err error) (int, bool) {
 	case errors.Is(err, taskerrors.ErrNotFound),
 		errors.Is(err, projecterrors.ErrNotFound),
 		errors.Is(err, projecterrors.ErrMemberNotFound),
-		errors.Is(err, usererrors.ErrNotFound):
+		errors.Is(err, usererrors.ErrNotFound),
+		errors.Is(err, commenterrors.ErrNotFound),
+		errors.Is(err, commenterrors.ErrTaskNotFound):
 		return fiber.StatusNotFound, true
 	case errors.Is(err, usererrors.ErrEmailTaken),
 		errors.Is(err, usererrors.ErrUserInUse),
@@ -34,7 +37,10 @@ func statusFor(err error) (int, bool) {
 		errors.Is(err, projecterrors.ErrInvalidUser),
 		errors.Is(err, projecterrors.ErrUserNotFound),
 		errors.Is(err, usererrors.ErrInvalidName),
-		errors.Is(err, usererrors.ErrInvalidEmail):
+		errors.Is(err, usererrors.ErrInvalidEmail),
+		errors.Is(err, commenterrors.ErrInvalidBody),
+		errors.Is(err, commenterrors.ErrInvalidAuthor),
+		errors.Is(err, commenterrors.ErrAuthorNotMember):
 		return fiber.StatusUnprocessableEntity, true
 	}
 	return 0, false

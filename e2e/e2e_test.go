@@ -275,3 +275,94 @@ func TestDeletingProjectCascadesToTasks(t *testing.T) {
 	// With the project gone, the user is free to be deleted again.
 	call(t, "DELETE", fmt.Sprintf("/users/%d", bob.ID), nil, http.StatusNoContent, nil)
 }
+
+type commentBody struct {
+	ID        int64     `json:"id"`
+	TaskID    int64     `json:"task_id"`
+	AuthorID  *int64    `json:"author_id"`
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+func addComment(t *testing.T, task taskBody, author idBody, body string) commentBody {
+	t.Helper()
+	var c commentBody
+	call(t, "POST", fmt.Sprintf("/tasks/%d/comments", task.ID), map[string]any{"author_id": author.ID, "body": body}, http.StatusCreated, &c)
+	return c
+}
+
+func TestComments(t *testing.T) {
+	p, alice, bob, carol := newProject(t), newUser(t, "alice"), newUser(t, "bob"), newUser(t, "carol")
+	addMember(t, p, alice)
+	addMember(t, p, bob)
+	task := newTask(t, p, alice)
+	tasksPath := fmt.Sprintf("/tasks/%d/comments", task.ID)
+
+	first := addComment(t, task, bob, "  first  ")
+	if first.Body != "first" || first.TaskID != task.ID || first.AuthorID == nil || *first.AuthorID != bob.ID {
+		t.Fatalf("unexpected comment %+v", first)
+	}
+
+	// The author must belong to the task's project; input is validated.
+	call(t, "POST", tasksPath, map[string]any{"author_id": carol.ID, "body": "x"}, http.StatusUnprocessableEntity, nil)
+	call(t, "POST", tasksPath, map[string]any{"author_id": 0, "body": "x"}, http.StatusUnprocessableEntity, nil)
+	call(t, "POST", tasksPath, map[string]any{"author_id": bob.ID, "body": "  "}, http.StatusUnprocessableEntity, nil)
+	call(t, "POST", tasksPath, map[string]any{"author_id": bob.ID, "body": strings.Repeat("x", 2001)}, http.StatusUnprocessableEntity, nil)
+	call(t, "POST", fmt.Sprintf("/tasks/%d/comments", task.ID+1_000_000), map[string]any{"author_id": bob.ID, "body": "x"}, http.StatusNotFound, nil)
+	call(t, "POST", "/tasks/abc/comments", map[string]any{"author_id": bob.ID, "body": "x"}, http.StatusBadRequest, nil)
+
+	second := addComment(t, task, alice, "second")
+	var list []commentBody
+	call(t, "GET", tasksPath, nil, http.StatusOK, &list)
+	if len(list) != 2 || list[0].ID != first.ID || list[1].ID != second.ID {
+		t.Fatalf("want [first second] in order, got %+v", list)
+	}
+	call(t, "GET", fmt.Sprintf("/tasks/%d/comments", task.ID+1_000_000), nil, http.StatusNotFound, nil)
+
+	path := fmt.Sprintf("/comments/%d", first.ID)
+	var edited commentBody
+	call(t, "PATCH", path, map[string]string{"body": "edited"}, http.StatusOK, &edited)
+	if edited.Body != "edited" || edited.UpdatedAt.Before(edited.CreatedAt) {
+		t.Fatalf("unexpected edit %+v", edited)
+	}
+	call(t, "PATCH", path, map[string]string{"body": " "}, http.StatusUnprocessableEntity, nil)
+	call(t, "PATCH", fmt.Sprintf("/comments/%d", first.ID+1_000_000), map[string]string{"body": "x"}, http.StatusNotFound, nil)
+
+	call(t, "GET", path, nil, http.StatusOK, nil)
+	call(t, "DELETE", path, nil, http.StatusNoContent, nil)
+	call(t, "GET", path, nil, http.StatusNotFound, nil)
+	call(t, "DELETE", path, nil, http.StatusNotFound, nil)
+}
+
+func TestCommentSurvivesRemovedAuthor(t *testing.T) {
+	p, alice, bob := newProject(t), newUser(t, "alice"), newUser(t, "bob")
+	addMember(t, p, alice)
+	addMember(t, p, bob)
+	task := newTask(t, p, alice)
+	c := addComment(t, task, bob, "remember me")
+
+	// Bob has no tasks, so he can leave the project; his comment stays with no author.
+	call(t, "DELETE", fmt.Sprintf("/projects/%d/members/%d", p.ID, bob.ID), nil, http.StatusNoContent, nil)
+	var got commentBody
+	call(t, "GET", fmt.Sprintf("/comments/%d", c.ID), nil, http.StatusOK, &got)
+	if got.AuthorID != nil || got.Body != "remember me" {
+		t.Fatalf("want comment kept with null author, got %+v", got)
+	}
+	// A former member can no longer comment.
+	call(t, "POST", fmt.Sprintf("/tasks/%d/comments", task.ID), map[string]any{"author_id": bob.ID, "body": "again"}, http.StatusUnprocessableEntity, nil)
+}
+
+func TestCommentsAreDeletedWithTaskAndProject(t *testing.T) {
+	p, alice := newProject(t), newUser(t, "alice")
+	addMember(t, p, alice)
+	doomedTask, keptTask := newTask(t, p, alice), newTask(t, p, alice)
+	onTask, onProject := addComment(t, doomedTask, alice, "goes with the task"), addComment(t, keptTask, alice, "goes with the project")
+
+	call(t, "DELETE", fmt.Sprintf("/tasks/%d", doomedTask.ID), nil, http.StatusNoContent, nil)
+	call(t, "GET", fmt.Sprintf("/comments/%d", onTask.ID), nil, http.StatusNotFound, nil)
+	call(t, "GET", fmt.Sprintf("/comments/%d", onProject.ID), nil, http.StatusOK, nil)
+
+	call(t, "DELETE", fmt.Sprintf("/projects/%d", p.ID), nil, http.StatusNoContent, nil)
+	call(t, "GET", fmt.Sprintf("/comments/%d", onProject.ID), nil, http.StatusNotFound, nil)
+}
