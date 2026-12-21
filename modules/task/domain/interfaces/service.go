@@ -13,5 +13,6 @@ type TaskService interface {
 	Get(ctx context.Context, id int64) (dto.TaskResponse, error)
 	List(ctx context.Context, projectID *int64) ([]dto.TaskResponse, error)
 	UpdateStatus(ctx context.Context, id int64, in dto.UpdateStatusRequest) (dto.TaskResponse, error)
+	UpdateAssignee(ctx context.Context, id int64, in dto.UpdateAssigneeRequest) (dto.TaskResponse, error)
 	Delete(ctx context.Context, id int64) error
 }

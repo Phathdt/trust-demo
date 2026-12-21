@@ -18,6 +18,21 @@ type Project struct {
 	CreatedAt   time.Time
 }
 
+// Member is a user that belongs to a project; identity data is copied by the query, not imported.
+type Member struct {
+	UserID int64
+	Name   string
+	Email  string
+}
+
+// ValidateUserID rejects ids that can never reference a user.
+func ValidateUserID(id int64) error {
+	if id <= 0 {
+		return exceptions.ErrInvalidUser
+	}
+	return nil
+}
+
 // NormalizeName trims the name and enforces the 1-100 character rule.
 func NormalizeName(name string) (string, error) {
 	n := strings.TrimSpace(name)

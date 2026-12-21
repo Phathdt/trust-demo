@@ -9,35 +9,55 @@ import (
 
 	projecterrors "trust-demo/modules/project/domain/exceptions"
 	taskerrors "trust-demo/modules/task/domain/exceptions"
+	usererrors "trust-demo/modules/user/domain/exceptions"
 )
 
-// ErrorHandler maps domain errors to HTTP status codes in one place.
-func ErrorHandler(c fiber.Ctx, err error) error {
-	code := fiber.StatusInternalServerError
-	var fe *fiber.Error
+// statusFor maps domain errors to HTTP status codes in one place.
+func statusFor(err error) (int, bool) {
 	switch {
-	case errors.Is(err, taskerrors.ErrNotFound), errors.Is(err, projecterrors.ErrNotFound):
-		code = fiber.StatusNotFound
+	case errors.Is(err, taskerrors.ErrNotFound),
+		errors.Is(err, projecterrors.ErrNotFound),
+		errors.Is(err, projecterrors.ErrMemberNotFound),
+		errors.Is(err, usererrors.ErrNotFound):
+		return fiber.StatusNotFound, true
+	case errors.Is(err, usererrors.ErrEmailTaken),
+		errors.Is(err, usererrors.ErrUserInUse),
+		errors.Is(err, projecterrors.ErrMemberHasTasks):
+		return fiber.StatusConflict, true
 	case errors.Is(err, taskerrors.ErrInvalidTitle),
 		errors.Is(err, taskerrors.ErrInvalidStatus),
 		errors.Is(err, taskerrors.ErrInvalidProject),
 		errors.Is(err, taskerrors.ErrProjectNotFound),
-		errors.Is(err, projecterrors.ErrInvalidName):
-		code = fiber.StatusUnprocessableEntity
-	case errors.As(err, &fe):
-		code = fe.Code
+		errors.Is(err, taskerrors.ErrInvalidAssignee),
+		errors.Is(err, taskerrors.ErrAssigneeNotMember),
+		errors.Is(err, projecterrors.ErrInvalidName),
+		errors.Is(err, projecterrors.ErrInvalidUser),
+		errors.Is(err, projecterrors.ErrUserNotFound),
+		errors.Is(err, usererrors.ErrInvalidName),
+		errors.Is(err, usererrors.ErrInvalidEmail):
+		return fiber.StatusUnprocessableEntity, true
 	}
-	msg := err.Error()
-	if code == fiber.StatusInternalServerError {
-		msg = "internal error"
-	}
-	return c.Status(code).JSON(fiber.Map{"error": msg})
+	return 0, false
 }
 
-func parseID(c fiber.Ctx) (int64, error) {
-	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
+// ErrorHandler is the Fiber error handler: domain errors keep their message, anything else is a 500.
+func ErrorHandler(c fiber.Ctx, err error) error {
+	if code, ok := statusFor(err); ok {
+		return c.Status(code).JSON(fiber.Map{"error": err.Error()})
+	}
+	var fe *fiber.Error
+	if errors.As(err, &fe) {
+		return c.Status(fe.Code).JSON(fiber.Map{"error": fe.Message})
+	}
+	return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "internal error"})
+}
+
+func parseIDParam(c fiber.Ctx, name string) (int64, error) {
+	id, err := strconv.ParseInt(c.Params(name), 10, 64)
 	if err != nil {
-		return 0, fiber.NewError(fiber.StatusBadRequest, "invalid id")
+		return 0, fiber.NewError(fiber.StatusBadRequest, "invalid "+name)
 	}
 	return id, nil
 }
+
+func parseID(c fiber.Ctx) (int64, error) { return parseIDParam(c, "id") }

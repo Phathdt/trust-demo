@@ -8,20 +8,21 @@ package gen
 import (
 	"context"
 
-	"github.com/jackc/pgx/v5/pgtype"
+	null "github.com/guregu/null/v5"
 )
 
 const createTask = `-- name: CreateTask :one
-INSERT INTO tasks (project_id, title) VALUES ($1, $2) RETURNING id, title, status, created_at, project_id
+INSERT INTO tasks (project_id, assignee_id, title) VALUES ($1, $2, $3) RETURNING id, title, status, created_at, project_id, assignee_id
 `
 
 type CreateTaskParams struct {
-	ProjectID int64
-	Title     string
+	ProjectID  int64  `db:"project_id"`
+	AssigneeID int64  `db:"assignee_id"`
+	Title      string `db:"title"`
 }
 
-func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, error) {
-	row := q.db.QueryRow(ctx, createTask, arg.ProjectID, arg.Title)
+func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (*Task, error) {
+	row := q.db.QueryRow(ctx, createTask, arg.ProjectID, arg.AssigneeID, arg.Title)
 	var i Task
 	err := row.Scan(
 		&i.ID,
@@ -29,8 +30,9 @@ func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, e
 		&i.Status,
 		&i.CreatedAt,
 		&i.ProjectID,
+		&i.AssigneeID,
 	)
-	return i, err
+	return &i, err
 }
 
 const deleteTask = `-- name: DeleteTask :execrows
@@ -46,10 +48,10 @@ func (q *Queries) DeleteTask(ctx context.Context, id int64) (int64, error) {
 }
 
 const getTask = `-- name: GetTask :one
-SELECT id, title, status, created_at, project_id FROM tasks WHERE id = $1
+SELECT id, title, status, created_at, project_id, assignee_id FROM tasks WHERE id = $1
 `
 
-func (q *Queries) GetTask(ctx context.Context, id int64) (Task, error) {
+func (q *Queries) GetTask(ctx context.Context, id int64) (*Task, error) {
 	row := q.db.QueryRow(ctx, getTask, id)
 	var i Task
 	err := row.Scan(
@@ -58,23 +60,24 @@ func (q *Queries) GetTask(ctx context.Context, id int64) (Task, error) {
 		&i.Status,
 		&i.CreatedAt,
 		&i.ProjectID,
+		&i.AssigneeID,
 	)
-	return i, err
+	return &i, err
 }
 
 const listTasks = `-- name: ListTasks :many
-SELECT id, title, status, created_at, project_id FROM tasks
+SELECT id, title, status, created_at, project_id, assignee_id FROM tasks
 WHERE ($1::bigint IS NULL OR project_id = $1::bigint)
 ORDER BY id
 `
 
-func (q *Queries) ListTasks(ctx context.Context, projectID pgtype.Int8) ([]Task, error) {
+func (q *Queries) ListTasks(ctx context.Context, projectID null.Int64) ([]*Task, error) {
 	rows, err := q.db.Query(ctx, listTasks, projectID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Task
+	var items []*Task
 	for rows.Next() {
 		var i Task
 		if err := rows.Scan(
@@ -83,10 +86,11 @@ func (q *Queries) ListTasks(ctx context.Context, projectID pgtype.Int8) ([]Task,
 			&i.Status,
 			&i.CreatedAt,
 			&i.ProjectID,
+			&i.AssigneeID,
 		); err != nil {
 			return nil, err
 		}
-		items = append(items, i)
+		items = append(items, &i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -94,16 +98,39 @@ func (q *Queries) ListTasks(ctx context.Context, projectID pgtype.Int8) ([]Task,
 	return items, nil
 }
 
+const updateTaskAssignee = `-- name: UpdateTaskAssignee :one
+UPDATE tasks SET assignee_id = $2 WHERE id = $1 RETURNING id, title, status, created_at, project_id, assignee_id
+`
+
+type UpdateTaskAssigneeParams struct {
+	ID         int64 `db:"id"`
+	AssigneeID int64 `db:"assignee_id"`
+}
+
+func (q *Queries) UpdateTaskAssignee(ctx context.Context, arg UpdateTaskAssigneeParams) (*Task, error) {
+	row := q.db.QueryRow(ctx, updateTaskAssignee, arg.ID, arg.AssigneeID)
+	var i Task
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Status,
+		&i.CreatedAt,
+		&i.ProjectID,
+		&i.AssigneeID,
+	)
+	return &i, err
+}
+
 const updateTaskStatus = `-- name: UpdateTaskStatus :one
-UPDATE tasks SET status = $2 WHERE id = $1 RETURNING id, title, status, created_at, project_id
+UPDATE tasks SET status = $2 WHERE id = $1 RETURNING id, title, status, created_at, project_id, assignee_id
 `
 
 type UpdateTaskStatusParams struct {
-	ID     int64
-	Status string
+	ID     int64  `db:"id"`
+	Status string `db:"status"`
 }
 
-func (q *Queries) UpdateTaskStatus(ctx context.Context, arg UpdateTaskStatusParams) (Task, error) {
+func (q *Queries) UpdateTaskStatus(ctx context.Context, arg UpdateTaskStatusParams) (*Task, error) {
 	row := q.db.QueryRow(ctx, updateTaskStatus, arg.ID, arg.Status)
 	var i Task
 	err := row.Scan(
@@ -112,6 +139,7 @@ func (q *Queries) UpdateTaskStatus(ctx context.Context, arg UpdateTaskStatusPara
 		&i.Status,
 		&i.CreatedAt,
 		&i.ProjectID,
+		&i.AssigneeID,
 	)
-	return i, err
+	return &i, err
 }

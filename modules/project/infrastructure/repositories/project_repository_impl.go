@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"trust-demo/modules/project/domain/entities"
 	"trust-demo/modules/project/domain/exceptions"
@@ -21,13 +22,31 @@ func NewProjectRepository(db gen.DBTX) interfaces.ProjectRepository {
 	return &projectRepository{q: gen.New(db)}
 }
 
-func toEntity(p gen.Project) entities.Project {
+func toEntity(p *gen.Project) entities.Project {
+	if p == nil {
+		return entities.Project{}
+	}
 	return entities.Project{ID: p.ID, Name: p.Name, Description: p.Description, CreatedAt: p.CreatedAt.Time}
 }
 
+// foreignKeyViolation is the Postgres SQLSTATE for a missing or still-referenced row.
+const foreignKeyViolation = "23503"
+
+// mapErr translates driver errors; foreign-key failures are told apart by constraint name.
 func mapErr(err error) error {
-	if errors.Is(err, pgx.ErrNoRows) {
+	var pgErr *pgconn.PgError
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
 		return exceptions.ErrNotFound
+	case errors.As(err, &pgErr) && pgErr.Code == foreignKeyViolation:
+		switch pgErr.ConstraintName {
+		case "project_members_project_id_fkey":
+			return exceptions.ErrNotFound
+		case "project_members_user_id_fkey":
+			return exceptions.ErrUserNotFound
+		case "tasks_assignee_fkey":
+			return exceptions.ErrMemberHasTasks
+		}
 	}
 	return err
 }
@@ -68,4 +87,35 @@ func (r *projectRepository) Delete(ctx context.Context, id int64) error {
 		return exceptions.ErrNotFound
 	}
 	return nil
+}
+
+func (r *projectRepository) AddMember(ctx context.Context, projectID, userID int64) (entities.Member, error) {
+	if err := r.q.AddProjectMember(ctx, gen.AddProjectMemberParams{ProjectID: projectID, UserID: userID}); err != nil {
+		return entities.Member{}, mapErr(err)
+	}
+	m, err := r.q.GetProjectMember(ctx, gen.GetProjectMemberParams{ProjectID: projectID, UserID: userID})
+	return entities.Member(*m), mapErr(err)
+}
+
+func (r *projectRepository) RemoveMember(ctx context.Context, projectID, userID int64) error {
+	n, err := r.q.RemoveProjectMember(ctx, gen.RemoveProjectMemberParams{ProjectID: projectID, UserID: userID})
+	if err != nil {
+		return mapErr(err)
+	}
+	if n == 0 {
+		return exceptions.ErrMemberNotFound
+	}
+	return nil
+}
+
+func (r *projectRepository) ListMembers(ctx context.Context, projectID int64) ([]entities.Member, error) {
+	rows, err := r.q.ListProjectMembers(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]entities.Member, 0, len(rows))
+	for _, m := range rows {
+		out = append(out, entities.Member(*m))
+	}
+	return out, nil
 }

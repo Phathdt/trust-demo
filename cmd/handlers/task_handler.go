@@ -21,6 +21,7 @@ func (h *TaskHandler) Register(app *fiber.App) {
 	g.Get("/", h.list)
 	g.Get("/:id", h.get)
 	g.Patch("/:id/status", h.updateStatus)
+	g.Patch("/:id/assignee", h.updateAssignee)
 	g.Delete("/:id", h.delete)
 }
 
@@ -75,6 +76,22 @@ func (h *TaskHandler) updateStatus(c fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid json")
 	}
 	out, err := h.svc.UpdateStatus(c.Context(), id, in)
+	if err != nil {
+		return err
+	}
+	return c.JSON(out)
+}
+
+func (h *TaskHandler) updateAssignee(c fiber.Ctx) error {
+	id, err := parseID(c)
+	if err != nil {
+		return err
+	}
+	var in dto.UpdateAssigneeRequest
+	if err := c.Bind().JSON(&in); err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "invalid json")
+	}
+	out, err := h.svc.UpdateAssignee(c.Context(), id, in)
 	if err != nil {
 		return err
 	}

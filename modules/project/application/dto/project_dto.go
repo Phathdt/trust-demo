@@ -24,6 +24,20 @@ type ProjectResponse struct {
 	CreatedAt   time.Time `json:"created_at"`
 }
 
+type AddMemberRequest struct {
+	UserID int64 `json:"user_id"`
+}
+
+type MemberResponse struct {
+	UserID int64  `json:"user_id"`
+	Name   string `json:"name"`
+	Email  string `json:"email"`
+}
+
+func MemberFromEntity(m entities.Member) MemberResponse {
+	return MemberResponse{UserID: m.UserID, Name: m.Name, Email: m.Email}
+}
+
 func FromEntity(p entities.Project) ProjectResponse {
 	return ProjectResponse{ID: p.ID, Name: p.Name, Description: p.Description, CreatedAt: p.CreatedAt}
 }

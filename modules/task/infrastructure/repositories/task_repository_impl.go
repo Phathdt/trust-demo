@@ -5,9 +5,9 @@ import (
 	"context"
 	"errors"
 
+	"github.com/guregu/null/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgtype"
 
 	"trust-demo/modules/task/domain/entities"
 	"trust-demo/modules/task/domain/exceptions"
@@ -23,8 +23,11 @@ func NewTaskRepository(db gen.DBTX) interfaces.TaskRepository {
 	return &taskRepository{q: gen.New(db)}
 }
 
-func toEntity(t gen.Task) entities.Task {
-	return entities.Task{ID: t.ID, ProjectID: t.ProjectID, Title: t.Title, Status: entities.Status(t.Status), CreatedAt: t.CreatedAt.Time}
+func toEntity(t *gen.Task) entities.Task {
+	if t == nil {
+		return entities.Task{}
+	}
+	return entities.Task{ID: t.ID, ProjectID: t.ProjectID, AssigneeID: t.AssigneeID, Title: t.Title, Status: entities.Status(t.Status), CreatedAt: t.CreatedAt.Time}
 }
 
 // foreignKeyViolation is the Postgres SQLSTATE for a missing referenced row.
@@ -36,13 +39,20 @@ func mapErr(err error) error {
 	case errors.Is(err, pgx.ErrNoRows):
 		return exceptions.ErrNotFound
 	case errors.As(err, &pgErr) && pgErr.Code == foreignKeyViolation:
-		return exceptions.ErrProjectNotFound
+		// Told apart by constraint name. When the project itself is missing the member key
+		// fails too, so that case may surface as ErrAssigneeNotMember.
+		switch pgErr.ConstraintName {
+		case "tasks_assignee_fkey":
+			return exceptions.ErrAssigneeNotMember
+		case "tasks_project_id_fkey":
+			return exceptions.ErrProjectNotFound
+		}
 	}
 	return err
 }
 
-func (r *taskRepository) Create(ctx context.Context, projectID int64, title string) (entities.Task, error) {
-	t, err := r.q.CreateTask(ctx, gen.CreateTaskParams{ProjectID: projectID, Title: title})
+func (r *taskRepository) Create(ctx context.Context, projectID, assigneeID int64, title string) (entities.Task, error) {
+	t, err := r.q.CreateTask(ctx, gen.CreateTaskParams{ProjectID: projectID, AssigneeID: assigneeID, Title: title})
 	return toEntity(t), mapErr(err)
 }
 
@@ -52,11 +62,8 @@ func (r *taskRepository) Get(ctx context.Context, id int64) (entities.Task, erro
 }
 
 func (r *taskRepository) List(ctx context.Context, projectID *int64) ([]entities.Task, error) {
-	filter := pgtype.Int8{}
-	if projectID != nil {
-		filter = pgtype.Int8{Int64: *projectID, Valid: true}
-	}
-	rows, err := r.q.ListTasks(ctx, filter)
+	// A nil projectID becomes NULL, which disables the filter in the query.
+	rows, err := r.q.ListTasks(ctx, null.IntFromPtr(projectID))
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -81,4 +88,9 @@ func (r *taskRepository) Delete(ctx context.Context, id int64) error {
 		return exceptions.ErrNotFound
 	}
 	return nil
+}
+
+func (r *taskRepository) UpdateAssignee(ctx context.Context, id, assigneeID int64) (entities.Task, error) {
+	t, err := r.q.UpdateTaskAssignee(ctx, gen.UpdateTaskAssigneeParams{ID: id, AssigneeID: assigneeID})
+	return toEntity(t), mapErr(err)
 }

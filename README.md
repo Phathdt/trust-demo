@@ -19,9 +19,9 @@ make down
 ```
 main.go                      calls cmd.Execute()
 cmd/                         urfave/cli commands: serve, migrate (up|down|status), verify
-cmd/handlers/                Fiber HTTP handlers (project, task)
+cmd/handlers/                Fiber HTTP handlers (user, project, task)
 migrations/                  goose SQL files (embedded; also sqlc's schema source)
-modules/{project,task}/      one module each, same shape:
+modules/{user,project,task}/ one module each, same shape:
   domain/{entities,exceptions,interfaces}
   application/{dto,services}
   infrastructure/{query,query/gen,repositories}
@@ -29,11 +29,17 @@ modules/{project,task}/      one module each, same shape:
 
 ## API
 
-One project has many tasks (`tasks.project_id` is required, `ON DELETE CASCADE`). The modules never import each other; the link lives in the database.
+Relations (enforced by the database, so the modules never import each other):
+- A project has many tasks (`tasks.project_id`, `ON DELETE CASCADE`).
+- A project has many users and a user can be in many projects (`project_members`).
+- Each task is assigned to exactly one user, who must be a member of the task's project (composite foreign key).
+- A member who still has assigned tasks cannot be removed and their user cannot be deleted (409).
 
 - `GET /healthz`
+- Users: `POST /users` · `GET /users` · `GET /users/:id` · `PUT /users/:id` · `DELETE /users/:id`
 - Projects: `POST /projects` · `GET /projects` · `GET /projects/:id` · `PUT /projects/:id` · `DELETE /projects/:id`
-- Tasks: `POST /tasks` (body needs `project_id`) · `GET /tasks[?project_id=]` · `GET /tasks/:id` · `PATCH /tasks/:id/status` · `DELETE /tasks/:id`
+- Members: `POST /projects/:id/members` (body `user_id`) · `GET /projects/:id/members` · `DELETE /projects/:id/members/:user_id`
+- Tasks: `POST /tasks` (body needs `project_id` and `assignee_id`) · `GET /tasks[?project_id=]` · `GET /tasks/:id` · `PATCH /tasks/:id/status` · `PATCH /tasks/:id/assignee` (body `assignee_id`, must be a project member) · `DELETE /tasks/:id`
 
 ## Testing
 

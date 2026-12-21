@@ -8,17 +8,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type Project struct {
-	ID          int64
-	Name        string
-	Description string
-	CreatedAt   pgtype.Timestamptz
-}
-
 type Task struct {
-	ID        int64
-	Title     string
-	Status    string
-	CreatedAt pgtype.Timestamptz
-	ProjectID int64
+	ID         int64              `db:"id"`
+	Title      string             `db:"title"`
+	Status     string             `db:"status"`
+	CreatedAt  pgtype.Timestamptz `db:"created_at"`
+	ProjectID  int64              `db:"project_id"`
+	AssigneeID int64              `db:"assignee_id"`
 }

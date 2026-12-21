@@ -4,6 +4,7 @@ go 1.27.5
 
 require (
 	github.com/gofiber/fiber/v3 v3.8.0
+	github.com/guregu/null/v5 v5.0.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/joho/godotenv v1.5.1
 	github.com/pressly/goose/v3 v3.30.2

@@ -17,11 +17,12 @@ const (
 )
 
 type Task struct {
-	ID        int64
-	ProjectID int64
-	Title     string
-	Status    Status
-	CreatedAt time.Time
+	ID         int64
+	ProjectID  int64
+	AssigneeID int64
+	Title      string
+	Status     Status
+	CreatedAt  time.Time
 }
 
 // ParseStatus converts untrusted input into a Status or returns ErrInvalidStatus.
@@ -37,6 +38,14 @@ func ParseStatus(s string) (Status, error) {
 func ValidateProjectID(id int64) error {
 	if id <= 0 {
 		return exceptions.ErrInvalidProject
+	}
+	return nil
+}
+
+// ValidateAssigneeID rejects ids that can never reference a user.
+func ValidateAssigneeID(id int64) error {
+	if id <= 0 {
+		return exceptions.ErrInvalidAssignee
 	}
 	return nil
 }

@@ -33,7 +33,7 @@ Stack: Go 1.27.5, Fiber v3, sqlc (pgx/v5), Postgres 17, urfave/cli v3, godotenv.
 
 | Tầng | Trong repo |
 |------|-----------|
-| 1 Codebase | `modules/{project,task}/{domain,application,infrastructure}`, `cmd/handlers`; quan hệ 1 project - n tasks nằm ở DB (FK `ON DELETE CASCADE`), hai module không import nhau; sqlc (schema đọc từ goose migrations) sinh query có kiểu nên SQL sai không biên dịch được; `ParseStatus`/`NormalizeTitle` làm input sai không đi vào repo |
+| 1 Codebase | `modules/{user,project,task}/{domain,application,infrastructure}`, `cmd/handlers`; quan hệ nằm ở DB, các module không import nhau: 1 project - n tasks (FK `ON DELETE CASCADE`), project - user n:m (`project_members`), mỗi task giao cho đúng 1 user và user đó phải là thành viên project (FK ghép `tasks(project_id, assignee_id)`, ghi chú: DB tự ép luật này nên không cần prose); sqlc (schema đọc từ goose migrations) sinh query có kiểu nên SQL sai không biên dịch được; `ParseStatus`/`NormalizeTitle` làm input sai không đi vào repo |
 | 2 Static | `golangci-lint` (`.golangci.yml`): depguard ép luật phụ thuộc hướng vào trong và cô lập module, forbidigo cấm print ngoài `cmd/`, errcheck/staticcheck/revive; `sqlc generate` kiểm schema/query; `CHECK` constraint trong migration |
 | 3 Verification | `repositories/*_test.go` chạy Postgres thật (cần `TEST_DATABASE_URL`), lệnh `verify` smoke-test server đang chạy |
 | 4 Prose | chỉ file này |

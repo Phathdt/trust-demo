@@ -21,11 +21,14 @@ func (s *taskService) Create(ctx context.Context, in dto.CreateTaskRequest) (dto
 	if err := entities.ValidateProjectID(in.ProjectID); err != nil {
 		return dto.TaskResponse{}, err
 	}
+	if err := entities.ValidateAssigneeID(in.AssigneeID); err != nil {
+		return dto.TaskResponse{}, err
+	}
 	title, err := entities.NormalizeTitle(in.Title)
 	if err != nil {
 		return dto.TaskResponse{}, err
 	}
-	t, err := s.repo.Create(ctx, in.ProjectID, title)
+	t, err := s.repo.Create(ctx, in.ProjectID, in.AssigneeID, title)
 	if err != nil {
 		return dto.TaskResponse{}, err
 	}
@@ -66,4 +69,15 @@ func (s *taskService) UpdateStatus(ctx context.Context, id int64, in dto.UpdateS
 
 func (s *taskService) Delete(ctx context.Context, id int64) error {
 	return s.repo.Delete(ctx, id)
+}
+
+func (s *taskService) UpdateAssignee(ctx context.Context, id int64, in dto.UpdateAssigneeRequest) (dto.TaskResponse, error) {
+	if err := entities.ValidateAssigneeID(in.AssigneeID); err != nil {
+		return dto.TaskResponse{}, err
+	}
+	t, err := s.repo.UpdateAssignee(ctx, id, in.AssigneeID)
+	if err != nil {
+		return dto.TaskResponse{}, err
+	}
+	return dto.FromEntity(t), nil
 }

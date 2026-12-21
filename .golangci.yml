@@ -38,6 +38,7 @@ linters:
             - "**/modules/task/**"
           deny:
             - {pkg: trust-demo/modules/project, desc: "modules must not import each other; link task and project through the database, not Go code"}
+            - {pkg: trust-demo/modules/user, desc: "modules must not import each other; link task and user through the database, not Go code"}
         project-domain-is-pure:
           files:
             - "**/modules/project/domain/entities/**"
@@ -67,12 +68,44 @@ linters:
             - "**/modules/project/**"
           deny:
             - {pkg: trust-demo/modules/task, desc: "modules must not import each other; link project and task through the database, not Go code"}
+            - {pkg: trust-demo/modules/user, desc: "modules must not import each other; link project and user through the database, not Go code"}
+        user-domain-is-pure:
+          files:
+            - "**/modules/user/domain/entities/**"
+            - "**/modules/user/domain/exceptions/**"
+          deny:
+            - {pkg: trust-demo/modules/user/application, desc: "domain must not depend on application"}
+            - {pkg: trust-demo/modules/user/infrastructure, desc: "domain must not depend on infrastructure"}
+            - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
+            - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
+            - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+        user-application-uses-ports:
+          files:
+            - "**/modules/user/application/**"
+          deny:
+            - {pkg: trust-demo/modules/user/infrastructure, desc: "depend on domain/interfaces, not infrastructure"}
+            - {pkg: trust-demo/cmd, desc: "application must not depend on cmd"}
+            - {pkg: github.com/jackc/pgx, desc: "database access belongs in infrastructure/repositories"}
+            - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+        user-infrastructure-is-not-http:
+          files:
+            - "**/modules/user/infrastructure/**"
+          deny:
+            - {pkg: trust-demo/cmd, desc: "infrastructure must not depend on cmd"}
+            - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
+        user-is-isolated:
+          files:
+            - "**/modules/user/**"
+          deny:
+            - {pkg: trust-demo/modules/task, desc: "modules must not import each other; link user and task through the database, not Go code"}
+            - {pkg: trust-demo/modules/project, desc: "modules must not import each other; link user and project through the database, not Go code"}
         handlers-use-services:
           files:
             - "**/cmd/handlers/**"
           deny:
             - {pkg: trust-demo/modules/task/infrastructure, desc: "handlers call application services, not repositories or sqlc"}
             - {pkg: trust-demo/modules/project/infrastructure, desc: "handlers call application services, not repositories or sqlc"}
+            - {pkg: trust-demo/modules/user/infrastructure, desc: "handlers call application services, not repositories or sqlc"}
             - {pkg: github.com/jackc/pgx, desc: "handlers must not touch the database"}
     revive:
       # revive's defaults minus `exported`, which demands a comment on every symbol.

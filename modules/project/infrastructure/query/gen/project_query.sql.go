@@ -9,16 +9,31 @@ import (
 	"context"
 )
 
+const addProjectMember = `-- name: AddProjectMember :exec
+INSERT INTO project_members (project_id, user_id) VALUES ($1, $2)
+ON CONFLICT (project_id, user_id) DO NOTHING
+`
+
+type AddProjectMemberParams struct {
+	ProjectID int64 `db:"project_id"`
+	UserID    int64 `db:"user_id"`
+}
+
+func (q *Queries) AddProjectMember(ctx context.Context, arg AddProjectMemberParams) error {
+	_, err := q.db.Exec(ctx, addProjectMember, arg.ProjectID, arg.UserID)
+	return err
+}
+
 const createProject = `-- name: CreateProject :one
 INSERT INTO projects (name, description) VALUES ($1, $2) RETURNING id, name, description, created_at
 `
 
 type CreateProjectParams struct {
-	Name        string
-	Description string
+	Name        string `db:"name"`
+	Description string `db:"description"`
 }
 
-func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (Project, error) {
+func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (*Project, error) {
 	row := q.db.QueryRow(ctx, createProject, arg.Name, arg.Description)
 	var i Project
 	err := row.Scan(
@@ -27,7 +42,7 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 		&i.Description,
 		&i.CreatedAt,
 	)
-	return i, err
+	return &i, err
 }
 
 const deleteProject = `-- name: DeleteProject :execrows
@@ -46,7 +61,7 @@ const getProject = `-- name: GetProject :one
 SELECT id, name, description, created_at FROM projects WHERE id = $1
 `
 
-func (q *Queries) GetProject(ctx context.Context, id int64) (Project, error) {
+func (q *Queries) GetProject(ctx context.Context, id int64) (*Project, error) {
 	row := q.db.QueryRow(ctx, getProject, id)
 	var i Project
 	err := row.Scan(
@@ -55,20 +70,77 @@ func (q *Queries) GetProject(ctx context.Context, id int64) (Project, error) {
 		&i.Description,
 		&i.CreatedAt,
 	)
-	return i, err
+	return &i, err
+}
+
+const getProjectMember = `-- name: GetProjectMember :one
+SELECT u.id AS user_id, u.name, u.email
+FROM project_members pm JOIN users u ON u.id = pm.user_id
+WHERE pm.project_id = $1 AND pm.user_id = $2
+`
+
+type GetProjectMemberParams struct {
+	ProjectID int64 `db:"project_id"`
+	UserID    int64 `db:"user_id"`
+}
+
+type GetProjectMemberRow struct {
+	UserID int64  `db:"user_id"`
+	Name   string `db:"name"`
+	Email  string `db:"email"`
+}
+
+func (q *Queries) GetProjectMember(ctx context.Context, arg GetProjectMemberParams) (*GetProjectMemberRow, error) {
+	row := q.db.QueryRow(ctx, getProjectMember, arg.ProjectID, arg.UserID)
+	var i GetProjectMemberRow
+	err := row.Scan(&i.UserID, &i.Name, &i.Email)
+	return &i, err
+}
+
+const listProjectMembers = `-- name: ListProjectMembers :many
+SELECT u.id AS user_id, u.name, u.email
+FROM project_members pm JOIN users u ON u.id = pm.user_id
+WHERE pm.project_id = $1
+ORDER BY u.id
+`
+
+type ListProjectMembersRow struct {
+	UserID int64  `db:"user_id"`
+	Name   string `db:"name"`
+	Email  string `db:"email"`
+}
+
+func (q *Queries) ListProjectMembers(ctx context.Context, projectID int64) ([]*ListProjectMembersRow, error) {
+	rows, err := q.db.Query(ctx, listProjectMembers, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*ListProjectMembersRow
+	for rows.Next() {
+		var i ListProjectMembersRow
+		if err := rows.Scan(&i.UserID, &i.Name, &i.Email); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listProjects = `-- name: ListProjects :many
 SELECT id, name, description, created_at FROM projects ORDER BY id
 `
 
-func (q *Queries) ListProjects(ctx context.Context) ([]Project, error) {
+func (q *Queries) ListProjects(ctx context.Context) ([]*Project, error) {
 	rows, err := q.db.Query(ctx, listProjects)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Project
+	var items []*Project
 	for rows.Next() {
 		var i Project
 		if err := rows.Scan(
@@ -79,7 +151,7 @@ func (q *Queries) ListProjects(ctx context.Context) ([]Project, error) {
 		); err != nil {
 			return nil, err
 		}
-		items = append(items, i)
+		items = append(items, &i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -87,17 +159,34 @@ func (q *Queries) ListProjects(ctx context.Context) ([]Project, error) {
 	return items, nil
 }
 
+const removeProjectMember = `-- name: RemoveProjectMember :execrows
+DELETE FROM project_members WHERE project_id = $1 AND user_id = $2
+`
+
+type RemoveProjectMemberParams struct {
+	ProjectID int64 `db:"project_id"`
+	UserID    int64 `db:"user_id"`
+}
+
+func (q *Queries) RemoveProjectMember(ctx context.Context, arg RemoveProjectMemberParams) (int64, error) {
+	result, err := q.db.Exec(ctx, removeProjectMember, arg.ProjectID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateProject = `-- name: UpdateProject :one
 UPDATE projects SET name = $2, description = $3 WHERE id = $1 RETURNING id, name, description, created_at
 `
 
 type UpdateProjectParams struct {
-	ID          int64
-	Name        string
-	Description string
+	ID          int64  `db:"id"`
+	Name        string `db:"name"`
+	Description string `db:"description"`
 }
 
-func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (Project, error) {
+func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (*Project, error) {
 	row := q.db.QueryRow(ctx, updateProject, arg.ID, arg.Name, arg.Description)
 	var i Project
 	err := row.Scan(
@@ -106,5 +195,5 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (P
 		&i.Description,
 		&i.CreatedAt,
 	)
-	return i, err
+	return &i, err
 }

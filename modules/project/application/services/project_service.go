@@ -64,3 +64,34 @@ func (s *projectService) Update(ctx context.Context, id int64, in dto.UpdateProj
 func (s *projectService) Delete(ctx context.Context, id int64) error {
 	return s.repo.Delete(ctx, id)
 }
+
+func (s *projectService) AddMember(ctx context.Context, projectID int64, in dto.AddMemberRequest) (dto.MemberResponse, error) {
+	if err := entities.ValidateUserID(in.UserID); err != nil {
+		return dto.MemberResponse{}, err
+	}
+	m, err := s.repo.AddMember(ctx, projectID, in.UserID)
+	if err != nil {
+		return dto.MemberResponse{}, err
+	}
+	return dto.MemberFromEntity(m), nil
+}
+
+func (s *projectService) RemoveMember(ctx context.Context, projectID, userID int64) error {
+	return s.repo.RemoveMember(ctx, projectID, userID)
+}
+
+// ListMembers fails with ErrNotFound for an unknown project instead of returning an empty list.
+func (s *projectService) ListMembers(ctx context.Context, projectID int64) ([]dto.MemberResponse, error) {
+	if _, err := s.repo.Get(ctx, projectID); err != nil {
+		return nil, err
+	}
+	ms, err := s.repo.ListMembers(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]dto.MemberResponse, 0, len(ms))
+	for _, m := range ms {
+		out = append(out, dto.MemberFromEntity(m))
+	}
+	return out, nil
+}
