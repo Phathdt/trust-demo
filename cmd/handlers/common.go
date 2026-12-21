@@ -19,7 +19,8 @@ import (
 func statusFor(err error) (int, bool) {
 	switch {
 	case errors.Is(err, autherrors.ErrInvalidCredentials),
-		errors.Is(err, autherrors.ErrUnauthorized):
+		errors.Is(err, autherrors.ErrUnauthorized),
+		errors.Is(err, taskerrors.ErrActorNotFound):
 		return fiber.StatusUnauthorized, true
 	case errors.Is(err, taskerrors.ErrNotFound),
 		errors.Is(err, projecterrors.ErrNotFound),
@@ -34,6 +35,7 @@ func statusFor(err error) (int, bool) {
 		errors.Is(err, projecterrors.ErrMemberHasTasks):
 		return fiber.StatusConflict, true
 	case errors.Is(err, taskerrors.ErrInvalidTitle),
+		errors.Is(err, taskerrors.ErrSameAssignee),
 		errors.Is(err, taskerrors.ErrInvalidStatus),
 		errors.Is(err, taskerrors.ErrInvalidProject),
 		errors.Is(err, taskerrors.ErrProjectNotFound),

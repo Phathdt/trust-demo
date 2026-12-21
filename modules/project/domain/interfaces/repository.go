@@ -19,3 +19,9 @@ type ProjectRepository interface {
 	RemoveMember(ctx context.Context, projectID, userID int64) error
 	ListMembers(ctx context.Context, projectID int64) ([]entities.Member, error)
 }
+
+// UnitOfWork runs fn in one transaction: it commits when fn returns nil and rolls back on any
+// error, so everything fn wrote through repo (projects and memberships) succeeds or fails together.
+type UnitOfWork interface {
+	Do(ctx context.Context, fn func(ctx context.Context, repo ProjectRepository) error) error
+}

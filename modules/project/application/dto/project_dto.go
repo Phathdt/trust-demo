@@ -10,6 +10,8 @@ import (
 type CreateProjectRequest struct {
 	Name        string `json:"name" validate:"required,max=100"`
 	Description string `json:"description" validate:"max=2000"`
+	// MemberIDs are added together with the project, in the same transaction.
+	MemberIDs []int64 `json:"member_ids" validate:"omitempty,max=100,dive,gt=0"`
 }
 
 type UpdateProjectRequest struct {
@@ -22,6 +24,8 @@ type ProjectResponse struct {
 	Name        string    `json:"name"`
 	Description string    `json:"description"`
 	CreatedAt   time.Time `json:"created_at"`
+	// Members is only filled by create, where the initial members are part of the request.
+	Members []MemberResponse `json:"members,omitempty"`
 }
 
 type AddMemberRequest struct {

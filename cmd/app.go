@@ -50,8 +50,8 @@ func NewApp(pool *pgxpool.Pool, cfg AuthConfig) (*fiber.App, error) {
 	app.Use(auth.RequireAuth())
 	auth.RegisterProtected(app)
 	handlers.NewUserHandler(userservices.NewUserService(userrepos.NewUserRepository(pool))).Register(app)
-	handlers.NewProjectHandler(projectservices.NewProjectService(projectrepos.NewProjectRepository(pool))).Register(app)
-	handlers.NewTaskHandler(taskservices.NewTaskService(taskrepos.NewTaskRepository(pool))).Register(app)
+	handlers.NewProjectHandler(projectservices.NewProjectService(projectrepos.NewProjectRepository(pool), projectrepos.NewUnitOfWork(pool))).Register(app)
+	handlers.NewTaskHandler(taskservices.NewTaskService(taskrepos.NewTaskRepository(pool), taskrepos.NewEventRepository(pool), taskrepos.NewUnitOfWork(pool))).Register(app)
 	handlers.NewCommentHandler(commentservices.NewCommentService(commentrepos.NewCommentRepository(pool))).Register(app)
 	return app, nil
 }

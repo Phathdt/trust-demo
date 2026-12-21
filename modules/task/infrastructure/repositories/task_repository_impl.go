@@ -94,3 +94,20 @@ func (r *taskRepository) UpdateAssignee(ctx context.Context, id, assigneeID int6
 	t, err := r.q.UpdateTaskAssignee(ctx, gen.UpdateTaskAssigneeParams{ID: id, AssigneeID: assigneeID})
 	return toEntity(t), mapErr(err)
 }
+
+func (r *taskRepository) GetForUpdate(ctx context.Context, id int64) (entities.Task, error) {
+	t, err := r.q.GetTaskForUpdate(ctx, id)
+	return toEntity(t), mapErr(err)
+}
+
+func (r *taskRepository) ListByAssigneeForUpdate(ctx context.Context, projectID, assigneeID int64) ([]entities.Task, error) {
+	rows, err := r.q.ListTasksByAssigneeForUpdate(ctx, gen.ListTasksByAssigneeForUpdateParams{ProjectID: projectID, AssigneeID: assigneeID})
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	out := make([]entities.Task, 0, len(rows))
+	for _, t := range rows {
+		out = append(out, toEntity(t))
+	}
+	return out, nil
+}

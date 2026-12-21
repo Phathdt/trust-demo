@@ -6,6 +6,8 @@ package gen
 
 import (
 	"time"
+
+	null "github.com/guregu/null/v5"
 )
 
 type Task struct {
@@ -15,4 +17,14 @@ type Task struct {
 	CreatedAt  time.Time `db:"created_at"`
 	ProjectID  int64     `db:"project_id"`
 	AssigneeID int64     `db:"assignee_id"`
+}
+
+type TaskEvent struct {
+	ID        int64      `db:"id"`
+	TaskID    int64      `db:"task_id"`
+	ActorID   null.Int64 `db:"actor_id"`
+	Kind      string     `db:"kind"`
+	FromValue string     `db:"from_value"`
+	ToValue   string     `db:"to_value"`
+	CreatedAt time.Time  `db:"created_at"`
 }

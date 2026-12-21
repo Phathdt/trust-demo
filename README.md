@@ -46,6 +46,10 @@ Relations (enforced by the database, so the modules never import each other):
 - Users: `POST /users` · `GET /users` · `GET /users/:id` · `PUT /users/:id` · `DELETE /users/:id`
 - Projects: `POST /projects` · `GET /projects` · `GET /projects/:id` · `PUT /projects/:id` · `DELETE /projects/:id`
 - Members: `POST /projects/:id/members` (body `user_id`) · `GET /projects/:id/members` · `DELETE /projects/:id/members/:user_id`
+- Transactions (one transaction, several tables): each module exposes a `UnitOfWork` port (`Do(ctx, fn)`) that commits when `fn` succeeds and rolls back on any error, panic included. Services keep the business rules; infrastructure only opens the transaction (`pgx.BeginFunc`).
+  - Every task write records an event in `task_events` in the same transaction (`created`, `status_changed`, `assigned`), naming the authenticated caller; repeating the current status or assignee is a no-op that writes nothing. `GET /tasks/:id/events` returns the trail. Deleting the actor keeps the event with `actor_id: null`.
+  - `POST /tasks/reassign` (body `project_id`, `from_user_id`, `to_user_id`) moves all of one user's tasks in a project to another member and writes one event per task. If the target is not a member, or any step fails, nothing moves and no event is written.
+  - `POST /projects` accepts `member_ids`: the project and its members are created together, so one unknown user means no project.
 - Tasks: `POST /tasks` (body needs `project_id` and `assignee_id`) · `GET /tasks[?project_id=]` · `GET /tasks/:id` · `PATCH /tasks/:id/status` · `PATCH /tasks/:id/assignee` (body `assignee_id`, must be a project member) · `DELETE /tasks/:id`
 - Comments: `POST /tasks/:id/comments` (body `author_id`, `body`) · `GET /tasks/:id/comments` · `GET /comments/:id` · `PATCH /comments/:id` (body `body`) · `DELETE /comments/:id`
 

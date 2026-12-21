@@ -35,6 +35,40 @@ func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (*Task, 
 	return &i, err
 }
 
+const createTaskEvent = `-- name: CreateTaskEvent :one
+INSERT INTO task_events (task_id, actor_id, kind, from_value, to_value)
+VALUES ($1, $2, $3, $4, $5) RETURNING id, task_id, actor_id, kind, from_value, to_value, created_at
+`
+
+type CreateTaskEventParams struct {
+	TaskID    int64      `db:"task_id"`
+	ActorID   null.Int64 `db:"actor_id"`
+	Kind      string     `db:"kind"`
+	FromValue string     `db:"from_value"`
+	ToValue   string     `db:"to_value"`
+}
+
+func (q *Queries) CreateTaskEvent(ctx context.Context, arg CreateTaskEventParams) (*TaskEvent, error) {
+	row := q.db.QueryRow(ctx, createTaskEvent,
+		arg.TaskID,
+		arg.ActorID,
+		arg.Kind,
+		arg.FromValue,
+		arg.ToValue,
+	)
+	var i TaskEvent
+	err := row.Scan(
+		&i.ID,
+		&i.TaskID,
+		&i.ActorID,
+		&i.Kind,
+		&i.FromValue,
+		&i.ToValue,
+		&i.CreatedAt,
+	)
+	return &i, err
+}
+
 const deleteTask = `-- name: DeleteTask :execrows
 DELETE FROM tasks WHERE id = $1
 `
@@ -65,6 +99,57 @@ func (q *Queries) GetTask(ctx context.Context, id int64) (*Task, error) {
 	return &i, err
 }
 
+const getTaskForUpdate = `-- name: GetTaskForUpdate :one
+SELECT id, title, status, created_at, project_id, assignee_id FROM tasks WHERE id = $1 FOR UPDATE
+`
+
+// Locks the row so the event recorded next describes the state that was really replaced.
+func (q *Queries) GetTaskForUpdate(ctx context.Context, id int64) (*Task, error) {
+	row := q.db.QueryRow(ctx, getTaskForUpdate, id)
+	var i Task
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Status,
+		&i.CreatedAt,
+		&i.ProjectID,
+		&i.AssigneeID,
+	)
+	return &i, err
+}
+
+const listTaskEvents = `-- name: ListTaskEvents :many
+SELECT id, task_id, actor_id, kind, from_value, to_value, created_at FROM task_events WHERE task_id = $1 ORDER BY id
+`
+
+func (q *Queries) ListTaskEvents(ctx context.Context, taskID int64) ([]*TaskEvent, error) {
+	rows, err := q.db.Query(ctx, listTaskEvents, taskID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*TaskEvent
+	for rows.Next() {
+		var i TaskEvent
+		if err := rows.Scan(
+			&i.ID,
+			&i.TaskID,
+			&i.ActorID,
+			&i.Kind,
+			&i.FromValue,
+			&i.ToValue,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTasks = `-- name: ListTasks :many
 SELECT id, title, status, created_at, project_id, assignee_id FROM tasks
 WHERE ($1::bigint IS NULL OR project_id = $1::bigint)
@@ -73,6 +158,42 @@ ORDER BY id
 
 func (q *Queries) ListTasks(ctx context.Context, projectID null.Int64) ([]*Task, error) {
 	rows, err := q.db.Query(ctx, listTasks, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*Task
+	for rows.Next() {
+		var i Task
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Status,
+			&i.CreatedAt,
+			&i.ProjectID,
+			&i.AssigneeID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTasksByAssigneeForUpdate = `-- name: ListTasksByAssigneeForUpdate :many
+SELECT id, title, status, created_at, project_id, assignee_id FROM tasks WHERE project_id = $1 AND assignee_id = $2 ORDER BY id FOR UPDATE
+`
+
+type ListTasksByAssigneeForUpdateParams struct {
+	ProjectID  int64 `db:"project_id"`
+	AssigneeID int64 `db:"assignee_id"`
+}
+
+func (q *Queries) ListTasksByAssigneeForUpdate(ctx context.Context, arg ListTasksByAssigneeForUpdateParams) ([]*Task, error) {
+	rows, err := q.db.Query(ctx, listTasksByAssigneeForUpdate, arg.ProjectID, arg.AssigneeID)
 	if err != nil {
 		return nil, err
 	}

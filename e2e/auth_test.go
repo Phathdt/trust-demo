@@ -60,7 +60,7 @@ func TestEveryRouteRequiresAToken(t *testing.T) {
 		{"POST", "/users"}, {"GET", "/users"}, {"GET", "/users/1"}, {"PUT", "/users/1"}, {"DELETE", "/users/1"},
 		{"POST", "/projects"}, {"GET", "/projects"}, {"GET", "/projects/1"}, {"PUT", "/projects/1"}, {"DELETE", "/projects/1"},
 		{"POST", "/projects/1/members"}, {"GET", "/projects/1/members"}, {"DELETE", "/projects/1/members/1"},
-		{"POST", "/tasks"}, {"GET", "/tasks"}, {"GET", "/tasks/1"}, {"DELETE", "/tasks/1"},
+		{"POST", "/tasks"}, {"POST", "/tasks/reassign"}, {"GET", "/tasks/1/events"}, {"GET", "/tasks"}, {"GET", "/tasks/1"}, {"DELETE", "/tasks/1"},
 		{"PATCH", "/tasks/1/status"}, {"PATCH", "/tasks/1/assignee"},
 		{"POST", "/tasks/1/comments"}, {"GET", "/tasks/1/comments"},
 		{"GET", "/comments/1"}, {"PATCH", "/comments/1"}, {"DELETE", "/comments/1"},

@@ -11,10 +11,12 @@ import (
 
 type projectService struct {
 	repo interfaces.ProjectRepository
+	uow  interfaces.UnitOfWork
 }
 
-func NewProjectService(repo interfaces.ProjectRepository) interfaces.ProjectService {
-	return &projectService{repo: repo}
+// NewProjectService reads through repo directly; writes that span tables go through uow.
+func NewProjectService(repo interfaces.ProjectRepository, uow interfaces.UnitOfWork) interfaces.ProjectService {
+	return &projectService{repo: repo, uow: uow}
 }
 
 func (s *projectService) Create(ctx context.Context, in dto.CreateProjectRequest) (dto.ProjectResponse, error) {
@@ -25,11 +27,57 @@ func (s *projectService) Create(ctx context.Context, in dto.CreateProjectRequest
 	if err := entities.ValidateDescription(in.Description); err != nil {
 		return dto.ProjectResponse{}, err
 	}
-	p, err := s.repo.Create(ctx, name, in.Description)
+	memberIDs, err := uniqueUserIDs(in.MemberIDs)
 	if err != nil {
 		return dto.ProjectResponse{}, err
 	}
-	return dto.FromEntity(p), nil
+	// The project and its initial members are one transaction: if any user does not exist the
+	// project is not created either.
+	var (
+		p       entities.Project
+		members []entities.Member
+	)
+	err = s.uow.Do(ctx, func(ctx context.Context, repo interfaces.ProjectRepository) error {
+		members = members[:0]
+		created, err := repo.Create(ctx, name, in.Description)
+		if err != nil {
+			return err
+		}
+		p = created
+		for _, uid := range memberIDs {
+			m, err := repo.AddMember(ctx, p.ID, uid)
+			if err != nil {
+				return err
+			}
+			members = append(members, m)
+		}
+		return nil
+	})
+	if err != nil {
+		return dto.ProjectResponse{}, err
+	}
+	out := dto.FromEntity(p)
+	for _, m := range members {
+		out.Members = append(out.Members, dto.MemberFromEntity(m))
+	}
+	return out, nil
+}
+
+// uniqueUserIDs rejects invalid ids and drops repeats, keeping the first occurrence order.
+func uniqueUserIDs(ids []int64) ([]int64, error) {
+	seen := make(map[int64]struct{}, len(ids))
+	out := make([]int64, 0, len(ids))
+	for _, id := range ids {
+		if err := entities.ValidateUserID(id); err != nil {
+			return nil, err
+		}
+		if _, dup := seen[id]; dup {
+			continue
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	}
+	return out, nil
 }
 
 func (s *projectService) Get(ctx context.Context, id int64) (dto.ProjectResponse, error) {

@@ -17,3 +17,17 @@ UPDATE tasks SET assignee_id = $2 WHERE id = $1 RETURNING *;
 
 -- name: DeleteTask :execrows
 DELETE FROM tasks WHERE id = $1;
+
+-- name: GetTaskForUpdate :one
+-- Locks the row so the event recorded next describes the state that was really replaced.
+SELECT * FROM tasks WHERE id = $1 FOR UPDATE;
+
+-- name: ListTasksByAssigneeForUpdate :many
+SELECT * FROM tasks WHERE project_id = $1 AND assignee_id = $2 ORDER BY id FOR UPDATE;
+
+-- name: CreateTaskEvent :one
+INSERT INTO task_events (task_id, actor_id, kind, from_value, to_value)
+VALUES ($1, $2, $3, $4, $5) RETURNING *;
+
+-- name: ListTaskEvents :many
+SELECT * FROM task_events WHERE task_id = $1 ORDER BY id;

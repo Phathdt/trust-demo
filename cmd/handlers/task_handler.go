@@ -19,7 +19,9 @@ func (h *TaskHandler) Register(app *fiber.App) {
 	g := app.Group("/tasks")
 	g.Post("/", h.create)
 	g.Get("/", h.list)
+	g.Post("/reassign", h.reassign)
 	g.Get("/:id", h.get)
+	g.Get("/:id/events", h.events)
 	g.Patch("/:id/status", h.updateStatus)
 	g.Patch("/:id/assignee", h.updateAssignee)
 	g.Delete("/:id", h.delete)
@@ -30,7 +32,11 @@ func (h *TaskHandler) create(c fiber.Ctx) error {
 	if err := c.Bind().JSON(&in); err != nil {
 		return bindError(err)
 	}
-	out, err := h.svc.Create(c.Context(), in)
+	actor, err := actorID(c)
+	if err != nil {
+		return err
+	}
+	out, err := h.svc.Create(c.Context(), actor, in)
 	if err != nil {
 		return err
 	}
@@ -75,7 +81,11 @@ func (h *TaskHandler) updateStatus(c fiber.Ctx) error {
 	if err := c.Bind().JSON(&in); err != nil {
 		return bindError(err)
 	}
-	out, err := h.svc.UpdateStatus(c.Context(), id, in)
+	actor, err := actorID(c)
+	if err != nil {
+		return err
+	}
+	out, err := h.svc.UpdateStatus(c.Context(), actor, id, in)
 	if err != nil {
 		return err
 	}
@@ -91,7 +101,11 @@ func (h *TaskHandler) updateAssignee(c fiber.Ctx) error {
 	if err := c.Bind().JSON(&in); err != nil {
 		return bindError(err)
 	}
-	out, err := h.svc.UpdateAssignee(c.Context(), id, in)
+	actor, err := actorID(c)
+	if err != nil {
+		return err
+	}
+	out, err := h.svc.UpdateAssignee(c.Context(), actor, id, in)
 	if err != nil {
 		return err
 	}
@@ -107,4 +121,33 @@ func (h *TaskHandler) delete(c fiber.Ctx) error {
 		return err
 	}
 	return c.SendStatus(fiber.StatusNoContent)
+}
+
+// reassign moves every task one user holds in a project to another member in a single transaction.
+func (h *TaskHandler) reassign(c fiber.Ctx) error {
+	var in dto.ReassignRequest
+	if err := c.Bind().JSON(&in); err != nil {
+		return bindError(err)
+	}
+	actor, err := actorID(c)
+	if err != nil {
+		return err
+	}
+	out, err := h.svc.ReassignAll(c.Context(), actor, in)
+	if err != nil {
+		return err
+	}
+	return c.JSON(out)
+}
+
+func (h *TaskHandler) events(c fiber.Ctx) error {
+	id, err := parseID(c)
+	if err != nil {
+		return err
+	}
+	out, err := h.svc.Events(c.Context(), id)
+	if err != nil {
+		return err
+	}
+	return c.JSON(out)
 }

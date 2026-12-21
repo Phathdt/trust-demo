@@ -49,6 +49,15 @@ func (h *AuthHandler) RequireAuth() fiber.Handler {
 	}
 }
 
+// actorID returns the id RequireAuth stored for the caller; writes record it as the actor.
+func actorID(c fiber.Ctx) (int64, error) {
+	id, ok := c.Locals(userIDKey).(int64)
+	if !ok {
+		return 0, exceptions.ErrUnauthorized
+	}
+	return id, nil
+}
+
 func (h *AuthHandler) register(c fiber.Ctx) error {
 	var in dto.RegisterRequest
 	if err := c.Bind().JSON(&in); err != nil {
