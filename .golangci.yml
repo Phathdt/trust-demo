@@ -23,6 +23,15 @@ linters:
             - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
             - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+        task-interfaces-are-ports:
+          files:
+            - "**/modules/task/domain/interfaces/**"
+          deny:
+            - {pkg: trust-demo/modules/task/application/services, desc: "ports may use dto and entities only, not services"}
+            - {pkg: trust-demo/modules/task/infrastructure, desc: "ports must not depend on their implementations"}
+            - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
+            - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
+            - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
         task-application-uses-ports:
           files:
             - "**/modules/task/application/**"
@@ -35,6 +44,7 @@ linters:
           files:
             - "**/modules/task/infrastructure/**"
           deny:
+            - {pkg: trust-demo/modules/task/application/services, desc: "infrastructure implements domain ports; it must not call application services"}
             - {pkg: trust-demo/cmd, desc: "infrastructure must not depend on cmd"}
             - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
         task-is-isolated:
@@ -54,6 +64,15 @@ linters:
             - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
             - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+        project-interfaces-are-ports:
+          files:
+            - "**/modules/project/domain/interfaces/**"
+          deny:
+            - {pkg: trust-demo/modules/project/application/services, desc: "ports may use dto and entities only, not services"}
+            - {pkg: trust-demo/modules/project/infrastructure, desc: "ports must not depend on their implementations"}
+            - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
+            - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
+            - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
         project-application-uses-ports:
           files:
             - "**/modules/project/application/**"
@@ -66,6 +85,7 @@ linters:
           files:
             - "**/modules/project/infrastructure/**"
           deny:
+            - {pkg: trust-demo/modules/project/application/services, desc: "infrastructure implements domain ports; it must not call application services"}
             - {pkg: trust-demo/cmd, desc: "infrastructure must not depend on cmd"}
             - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
         project-is-isolated:
@@ -85,6 +105,15 @@ linters:
             - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
             - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+        user-interfaces-are-ports:
+          files:
+            - "**/modules/user/domain/interfaces/**"
+          deny:
+            - {pkg: trust-demo/modules/user/application/services, desc: "ports may use dto and entities only, not services"}
+            - {pkg: trust-demo/modules/user/infrastructure, desc: "ports must not depend on their implementations"}
+            - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
+            - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
+            - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
         user-application-uses-ports:
           files:
             - "**/modules/user/application/**"
@@ -97,6 +126,7 @@ linters:
           files:
             - "**/modules/user/infrastructure/**"
           deny:
+            - {pkg: trust-demo/modules/user/application/services, desc: "infrastructure implements domain ports; it must not call application services"}
             - {pkg: trust-demo/cmd, desc: "infrastructure must not depend on cmd"}
             - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
         user-is-isolated:
@@ -116,6 +146,15 @@ linters:
             - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
             - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
             - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
+        comment-interfaces-are-ports:
+          files:
+            - "**/modules/comment/domain/interfaces/**"
+          deny:
+            - {pkg: trust-demo/modules/comment/application/services, desc: "ports may use dto and entities only, not services"}
+            - {pkg: trust-demo/modules/comment/infrastructure, desc: "ports must not depend on their implementations"}
+            - {pkg: trust-demo/cmd, desc: "domain must not depend on cmd"}
+            - {pkg: github.com/jackc/pgx, desc: "domain must not know the database driver"}
+            - {pkg: github.com/gofiber/fiber, desc: "domain must not know the HTTP framework"}
         comment-application-uses-ports:
           files:
             - "**/modules/comment/application/**"
@@ -128,6 +167,7 @@ linters:
           files:
             - "**/modules/comment/infrastructure/**"
           deny:
+            - {pkg: trust-demo/modules/comment/application/services, desc: "infrastructure implements domain ports; it must not call application services"}
             - {pkg: trust-demo/cmd, desc: "infrastructure must not depend on cmd"}
             - {pkg: github.com/gofiber/fiber, desc: "HTTP belongs in cmd/handlers"}
         comment-is-isolated:
