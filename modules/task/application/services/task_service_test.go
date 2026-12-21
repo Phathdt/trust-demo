@@ -13,15 +13,15 @@ import (
 
 type fakeRepo struct{ created []string }
 
-func (f *fakeRepo) Create(_ context.Context, title string) (entities.Task, error) {
+func (f *fakeRepo) Create(_ context.Context, projectID int64, title string) (entities.Task, error) {
 	f.created = append(f.created, title)
-	return entities.Task{ID: 1, Title: title, Status: entities.StatusTodo}, nil
+	return entities.Task{ID: 1, ProjectID: projectID, Title: title, Status: entities.StatusTodo}, nil
 }
 func (f *fakeRepo) Get(context.Context, int64) (entities.Task, error) {
 	return entities.Task{}, exceptions.ErrNotFound
 }
-func (f *fakeRepo) List(context.Context) ([]entities.Task, error) { return nil, nil }
-func (f *fakeRepo) Delete(context.Context, int64) error           { return exceptions.ErrNotFound }
+func (f *fakeRepo) List(context.Context, *int64) ([]entities.Task, error) { return nil, nil }
+func (f *fakeRepo) Delete(context.Context, int64) error                   { return exceptions.ErrNotFound }
 func (f *fakeRepo) UpdateStatus(_ context.Context, id int64, s entities.Status) (entities.Task, error) {
 	return entities.Task{ID: id, Status: s}, nil
 }
@@ -30,11 +30,11 @@ func TestCreateTrimsAndRejectsBlank(t *testing.T) {
 	repo := &fakeRepo{}
 	svc := services.NewTaskService(repo)
 
-	out, err := svc.Create(context.Background(), dto.CreateTaskRequest{Title: "  write tests  "})
+	out, err := svc.Create(context.Background(), dto.CreateTaskRequest{ProjectID: 1, Title: "  write tests  "})
 	if err != nil || out.Title != "write tests" {
 		t.Fatalf("got %+v, %v", out, err)
 	}
-	if _, err := svc.Create(context.Background(), dto.CreateTaskRequest{Title: "   "}); !errors.Is(err, exceptions.ErrInvalidTitle) {
+	if _, err := svc.Create(context.Background(), dto.CreateTaskRequest{ProjectID: 1, Title: "   "}); !errors.Is(err, exceptions.ErrInvalidTitle) {
 		t.Fatalf("want ErrInvalidTitle, got %v", err)
 	}
 	if len(repo.created) != 1 {
@@ -46,5 +46,18 @@ func TestUpdateStatusRejectsUnknown(t *testing.T) {
 	svc := services.NewTaskService(&fakeRepo{})
 	if _, err := svc.UpdateStatus(context.Background(), 1, dto.UpdateStatusRequest{Status: "nope"}); !errors.Is(err, exceptions.ErrInvalidStatus) {
 		t.Fatalf("want ErrInvalidStatus, got %v", err)
+	}
+}
+
+func TestCreateRejectsInvalidProjectID(t *testing.T) {
+	repo := &fakeRepo{}
+	svc := services.NewTaskService(repo)
+	for _, id := range []int64{0, -1} {
+		if _, err := svc.Create(context.Background(), dto.CreateTaskRequest{ProjectID: id, Title: "x"}); !errors.Is(err, exceptions.ErrInvalidProject) {
+			t.Fatalf("project_id %d: want ErrInvalidProject, got %v", id, err)
+		}
+	}
+	if len(repo.created) != 0 {
+		t.Fatalf("invalid project must not reach the repo, created=%v", repo.created)
 	}
 }

@@ -10,7 +10,8 @@ Go demo of Lauren Tan's inverted pyramid: enforce with code and checks first, pr
 
 ## Conventions
 - Schema changes: add a new goose file in `migrations/`, then `make sqlc`. Do not edit applied migrations.
-- SQL lives in `modules/task/infrastructure/query/task_query.sql`; no inline SQL in Go.
+- SQL lives in `modules/<name>/infrastructure/query/*.sql`; no inline SQL in Go (integration test setup is the only exception).
+- Modules (`modules/project`, `modules/task`) must not import each other; relate them through the database (FK), not Go code.
 - Layers point inward: cmd/handlers -> application -> domain; infrastructure implements domain interfaces. `.golangci.yml` (depguard) enforces this; a new recurring mistake should become a lint rule there, not a line here.
 - New domain errors go in `domain/exceptions`; map them to HTTP codes only in `handlers.ErrorHandler`.
 - CLI commands live in `cmd/`; `main.go` only calls `cmd.Execute()`.

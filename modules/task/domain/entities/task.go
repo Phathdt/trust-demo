@@ -18,6 +18,7 @@ const (
 
 type Task struct {
 	ID        int64
+	ProjectID int64
 	Title     string
 	Status    Status
 	CreatedAt time.Time
@@ -30,6 +31,14 @@ func ParseStatus(s string) (Status, error) {
 		return st, nil
 	}
 	return "", exceptions.ErrInvalidStatus
+}
+
+// ValidateProjectID rejects ids that can never reference a project.
+func ValidateProjectID(id int64) error {
+	if id <= 0 {
+		return exceptions.ErrInvalidProject
+	}
+	return nil
 }
 
 // NormalizeTitle trims the title and rejects blank ones.

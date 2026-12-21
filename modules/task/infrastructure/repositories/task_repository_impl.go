@@ -6,6 +6,8 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"trust-demo/modules/task/domain/entities"
 	"trust-demo/modules/task/domain/exceptions"
@@ -22,18 +24,25 @@ func NewTaskRepository(db gen.DBTX) interfaces.TaskRepository {
 }
 
 func toEntity(t gen.Task) entities.Task {
-	return entities.Task{ID: t.ID, Title: t.Title, Status: entities.Status(t.Status), CreatedAt: t.CreatedAt.Time}
+	return entities.Task{ID: t.ID, ProjectID: t.ProjectID, Title: t.Title, Status: entities.Status(t.Status), CreatedAt: t.CreatedAt.Time}
 }
 
+// foreignKeyViolation is the Postgres SQLSTATE for a missing referenced row.
+const foreignKeyViolation = "23503"
+
 func mapErr(err error) error {
-	if errors.Is(err, pgx.ErrNoRows) {
+	var pgErr *pgconn.PgError
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
 		return exceptions.ErrNotFound
+	case errors.As(err, &pgErr) && pgErr.Code == foreignKeyViolation:
+		return exceptions.ErrProjectNotFound
 	}
 	return err
 }
 
-func (r *taskRepository) Create(ctx context.Context, title string) (entities.Task, error) {
-	t, err := r.q.CreateTask(ctx, title)
+func (r *taskRepository) Create(ctx context.Context, projectID int64, title string) (entities.Task, error) {
+	t, err := r.q.CreateTask(ctx, gen.CreateTaskParams{ProjectID: projectID, Title: title})
 	return toEntity(t), mapErr(err)
 }
 
@@ -42,10 +51,14 @@ func (r *taskRepository) Get(ctx context.Context, id int64) (entities.Task, erro
 	return toEntity(t), mapErr(err)
 }
 
-func (r *taskRepository) List(ctx context.Context) ([]entities.Task, error) {
-	rows, err := r.q.ListTasks(ctx)
+func (r *taskRepository) List(ctx context.Context, projectID *int64) ([]entities.Task, error) {
+	filter := pgtype.Int8{}
+	if projectID != nil {
+		filter = pgtype.Int8{Int64: *projectID, Valid: true}
+	}
+	rows, err := r.q.ListTasks(ctx, filter)
 	if err != nil {
-		return nil, err
+		return nil, mapErr(err)
 	}
 	out := make([]entities.Task, 0, len(rows))
 	for _, t := range rows {

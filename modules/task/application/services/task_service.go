@@ -18,11 +18,14 @@ func NewTaskService(repo interfaces.TaskRepository) interfaces.TaskService {
 }
 
 func (s *taskService) Create(ctx context.Context, in dto.CreateTaskRequest) (dto.TaskResponse, error) {
+	if err := entities.ValidateProjectID(in.ProjectID); err != nil {
+		return dto.TaskResponse{}, err
+	}
 	title, err := entities.NormalizeTitle(in.Title)
 	if err != nil {
 		return dto.TaskResponse{}, err
 	}
-	t, err := s.repo.Create(ctx, title)
+	t, err := s.repo.Create(ctx, in.ProjectID, title)
 	if err != nil {
 		return dto.TaskResponse{}, err
 	}
@@ -37,8 +40,8 @@ func (s *taskService) Get(ctx context.Context, id int64) (dto.TaskResponse, erro
 	return dto.FromEntity(t), nil
 }
 
-func (s *taskService) List(ctx context.Context) ([]dto.TaskResponse, error) {
-	ts, err := s.repo.List(ctx)
+func (s *taskService) List(ctx context.Context, projectID *int64) ([]dto.TaskResponse, error) {
+	ts, err := s.repo.List(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}

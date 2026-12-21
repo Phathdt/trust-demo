@@ -54,27 +54,65 @@ func verifyAction(ctx context.Context, cmd *cli.Command) error {
 		return nil
 	}
 
-	var created struct {
-		ID     int64  `json:"id"`
-		Status string `json:"status"`
+	var project struct {
+		ID   int64  `json:"id"`
+		Name string `json:"name"`
 	}
-	taskPath := func() string { return fmt.Sprintf("/tasks/%d", created.ID) }
+	var task struct {
+		ID        int64  `json:"id"`
+		ProjectID int64  `json:"project_id"`
+		Status    string `json:"status"`
+	}
+	var listed []struct {
+		ID int64 `json:"id"`
+	}
+	projectPath := func() string { return fmt.Sprintf("/projects/%d", project.ID) }
+	taskPath := func() string { return fmt.Sprintf("/tasks/%d", task.ID) }
 	steps := []struct {
 		name string
 		run  func() error
 	}{
 		{"healthz", func() error { return call("GET", "/healthz", nil, 200, nil) }},
-		{"create task", func() error { return call("POST", "/tasks", map[string]string{"title": "verify me"}, 201, &created) }},
-		{"blank title rejected", func() error { return call("POST", "/tasks", map[string]string{"title": "  "}, 422, nil) }},
+
+		{"create project", func() error {
+			return call("POST", "/projects", map[string]string{"name": "verify project", "description": "demo"}, 201, &project)
+		}},
+		{"blank project name rejected", func() error { return call("POST", "/projects", map[string]string{"name": "  "}, 422, nil) }},
+		{"rename project", func() error {
+			return call("PUT", projectPath(), map[string]string{"name": "renamed", "description": ""}, 200, &project)
+		}},
+		{"get project", func() error { return call("GET", projectPath(), nil, 200, nil) }},
+
+		{"create task in project", func() error {
+			return call("POST", "/tasks", map[string]any{"project_id": project.ID, "title": "verify me"}, 201, &task)
+		}},
+		{"blank title rejected", func() error {
+			return call("POST", "/tasks", map[string]any{"project_id": project.ID, "title": "  "}, 422, nil)
+		}},
+		{"task without project rejected", func() error { return call("POST", "/tasks", map[string]any{"title": "orphan"}, 422, nil) }},
+		{"task with unknown project rejected", func() error {
+			return call("POST", "/tasks", map[string]any{"project_id": project.ID + 1_000_000, "title": "orphan"}, 422, nil)
+		}},
+		{"list tasks by project", func() error {
+			if err := call("GET", fmt.Sprintf("/tasks?project_id=%d", project.ID), nil, 200, &listed); err != nil {
+				return err
+			}
+			if len(listed) != 1 || listed[0].ID != task.ID {
+				return fmt.Errorf("want exactly task %d, got %+v", task.ID, listed)
+			}
+			return nil
+		}},
 		{"update status", func() error {
-			return call("PATCH", taskPath()+"/status", map[string]string{"status": "done"}, 200, &created)
+			return call("PATCH", taskPath()+"/status", map[string]string{"status": "done"}, 200, &task)
 		}},
 		{"bad status rejected", func() error {
 			return call("PATCH", taskPath()+"/status", map[string]string{"status": "nope"}, 422, nil)
 		}},
 		{"get task", func() error { return call("GET", taskPath(), nil, 200, nil) }},
-		{"delete task", func() error { return call("DELETE", taskPath(), nil, 204, nil) }},
-		{"deleted task is 404", func() error { return call("GET", taskPath(), nil, 404, nil) }},
+
+		{"delete project", func() error { return call("DELETE", projectPath(), nil, 204, nil) }},
+		{"deleted project is 404", func() error { return call("GET", projectPath(), nil, 404, nil) }},
+		{"project delete cascades to task", func() error { return call("GET", taskPath(), nil, 404, nil) }},
 	}
 	for _, s := range steps {
 		if err := s.run(); err != nil {
@@ -82,8 +120,8 @@ func verifyAction(ctx context.Context, cmd *cli.Command) error {
 		}
 		fmt.Println("ok  ", s.name)
 	}
-	if created.Status != "done" {
-		return fmt.Errorf("FAIL status after update = %q, want done", created.Status)
+	if task.Status != "done" {
+		return fmt.Errorf("FAIL status after update = %q, want done", task.Status)
 	}
 	return nil
 }

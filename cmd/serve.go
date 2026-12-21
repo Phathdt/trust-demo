@@ -9,8 +9,10 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"trust-demo/cmd/handlers"
-	"trust-demo/modules/task/application/services"
-	"trust-demo/modules/task/infrastructure/repositories"
+	projectservices "trust-demo/modules/project/application/services"
+	projectrepos "trust-demo/modules/project/infrastructure/repositories"
+	taskservices "trust-demo/modules/task/application/services"
+	taskrepos "trust-demo/modules/task/infrastructure/repositories"
 )
 
 func serveCmd() *cli.Command {
@@ -33,7 +35,9 @@ func serveAction(ctx context.Context, cmd *cli.Command) error {
 	defer pool.Close()
 
 	app := fiber.New(fiber.Config{ErrorHandler: handlers.ErrorHandler})
-	handlers.NewHandler(services.NewTaskService(repositories.NewTaskRepository(pool))).Register(app)
+	app.Get("/healthz", func(c fiber.Ctx) error { return c.JSON(fiber.Map{"status": "ok"}) })
+	handlers.NewProjectHandler(projectservices.NewProjectService(projectrepos.NewProjectRepository(pool))).Register(app)
+	handlers.NewTaskHandler(taskservices.NewTaskService(taskrepos.NewTaskRepository(pool))).Register(app)
 
 	errCh := make(chan error, 1)
 	go func() { errCh <- app.Listen(cmd.String("addr")) }()

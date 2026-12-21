@@ -8,3 +8,11 @@ sql:
         package: gen
         out: modules/task/infrastructure/query/gen
         sql_package: pgx/v5
+  - engine: postgresql
+    schema: migrations
+    queries: modules/project/infrastructure/query/project_query.sql
+    gen:
+      go:
+        package: gen
+        out: modules/project/infrastructure/query/gen
+        sql_package: pgx/v5

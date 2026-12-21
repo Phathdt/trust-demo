@@ -19,9 +19,9 @@ make down
 ```
 main.go                      calls cmd.Execute()
 cmd/                         urfave/cli commands: serve, migrate (up|down|status), verify
-cmd/handlers/                Fiber HTTP handlers
+cmd/handlers/                Fiber HTTP handlers (project, task)
 migrations/                  goose SQL files (embedded; also sqlc's schema source)
-modules/task/
+modules/{project,task}/      one module each, same shape:
   domain/{entities,exceptions,interfaces}
   application/{dto,services}
   infrastructure/{query,query/gen,repositories}
@@ -29,7 +29,11 @@ modules/task/
 
 ## API
 
-`GET /healthz` · `POST /tasks` · `GET /tasks` · `GET /tasks/:id` · `PATCH /tasks/:id/status` · `DELETE /tasks/:id`
+One project has many tasks (`tasks.project_id` is required, `ON DELETE CASCADE`). The modules never import each other; the link lives in the database.
+
+- `GET /healthz`
+- Projects: `POST /projects` · `GET /projects` · `GET /projects/:id` · `PUT /projects/:id` · `DELETE /projects/:id`
+- Tasks: `POST /tasks` (body needs `project_id`) · `GET /tasks[?project_id=]` · `GET /tasks/:id` · `PATCH /tasks/:id/status` · `DELETE /tasks/:id`
 
 ## Testing
 

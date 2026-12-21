@@ -4,7 +4,9 @@ package exceptions
 import "errors"
 
 var (
-	ErrNotFound      = errors.New("task not found")
-	ErrInvalidTitle  = errors.New("title must not be blank")
-	ErrInvalidStatus = errors.New("status must be one of todo, doing, done")
+	ErrNotFound        = errors.New("task not found")
+	ErrInvalidTitle    = errors.New("title must not be blank")
+	ErrInvalidStatus   = errors.New("status must be one of todo, doing, done")
+	ErrInvalidProject  = errors.New("project_id must be a positive integer")
+	ErrProjectNotFound = errors.New("project does not exist")
 )

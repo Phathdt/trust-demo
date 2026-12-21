@@ -7,20 +7,28 @@ package gen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createTask = `-- name: CreateTask :one
-INSERT INTO tasks (title) VALUES ($1) RETURNING id, title, status, created_at
+INSERT INTO tasks (project_id, title) VALUES ($1, $2) RETURNING id, title, status, created_at, project_id
 `
 
-func (q *Queries) CreateTask(ctx context.Context, title string) (Task, error) {
-	row := q.db.QueryRow(ctx, createTask, title)
+type CreateTaskParams struct {
+	ProjectID int64
+	Title     string
+}
+
+func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, error) {
+	row := q.db.QueryRow(ctx, createTask, arg.ProjectID, arg.Title)
 	var i Task
 	err := row.Scan(
 		&i.ID,
 		&i.Title,
 		&i.Status,
 		&i.CreatedAt,
+		&i.ProjectID,
 	)
 	return i, err
 }
@@ -38,7 +46,7 @@ func (q *Queries) DeleteTask(ctx context.Context, id int64) (int64, error) {
 }
 
 const getTask = `-- name: GetTask :one
-SELECT id, title, status, created_at FROM tasks WHERE id = $1
+SELECT id, title, status, created_at, project_id FROM tasks WHERE id = $1
 `
 
 func (q *Queries) GetTask(ctx context.Context, id int64) (Task, error) {
@@ -49,16 +57,19 @@ func (q *Queries) GetTask(ctx context.Context, id int64) (Task, error) {
 		&i.Title,
 		&i.Status,
 		&i.CreatedAt,
+		&i.ProjectID,
 	)
 	return i, err
 }
 
 const listTasks = `-- name: ListTasks :many
-SELECT id, title, status, created_at FROM tasks ORDER BY id
+SELECT id, title, status, created_at, project_id FROM tasks
+WHERE ($1::bigint IS NULL OR project_id = $1::bigint)
+ORDER BY id
 `
 
-func (q *Queries) ListTasks(ctx context.Context) ([]Task, error) {
-	rows, err := q.db.Query(ctx, listTasks)
+func (q *Queries) ListTasks(ctx context.Context, projectID pgtype.Int8) ([]Task, error) {
+	rows, err := q.db.Query(ctx, listTasks, projectID)
 	if err != nil {
 		return nil, err
 	}
@@ -71,6 +82,7 @@ func (q *Queries) ListTasks(ctx context.Context) ([]Task, error) {
 			&i.Title,
 			&i.Status,
 			&i.CreatedAt,
+			&i.ProjectID,
 		); err != nil {
 			return nil, err
 		}
@@ -83,7 +95,7 @@ func (q *Queries) ListTasks(ctx context.Context) ([]Task, error) {
 }
 
 const updateTaskStatus = `-- name: UpdateTaskStatus :one
-UPDATE tasks SET status = $2 WHERE id = $1 RETURNING id, title, status, created_at
+UPDATE tasks SET status = $2 WHERE id = $1 RETURNING id, title, status, created_at, project_id
 `
 
 type UpdateTaskStatusParams struct {
@@ -99,6 +111,7 @@ func (q *Queries) UpdateTaskStatus(ctx context.Context, arg UpdateTaskStatusPara
 		&i.Title,
 		&i.Status,
 		&i.CreatedAt,
+		&i.ProjectID,
 	)
 	return i, err
 }
